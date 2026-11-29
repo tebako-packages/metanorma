@@ -154,7 +154,11 @@ cands = platform_candidates(platform)
 for name in sorted(specs):
     if name in SKIP_DEFAULTS:
         continue
-    if name == "strscan" and "windows" in platform:
+    if name == "strscan" and ("mingw" in platform or "windows" in platform):
+        # The caller passes the rubygems platform spelling (x64-mingw-ucrt),
+        # not the triplet - match both (run 46272500617: the first fix
+        # matched only "windows" and the ucrt closure still shipped the
+        # source gem).
         # strscan 3.1.x ships source-only (rubygems variants: java + ruby),
         # and the ucrt staging cannot compile it (run 46269119259). With
         # rouge pinned 4.7.0 and liquid pinned 5.6.0 (PINS above) nothing
