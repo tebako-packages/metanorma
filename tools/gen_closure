@@ -154,6 +154,15 @@ cands = platform_candidates(platform)
 for name in sorted(specs):
     if name in SKIP_DEFAULTS:
         continue
+    if name == "strscan" and "windows" in platform:
+        # strscan 3.1.x ships source-only (rubygems variants: java + ruby),
+        # and the ucrt staging cannot compile it (run 46269119259). With
+        # rouge pinned 4.7.0 and liquid pinned 5.6.0 (PINS above) nothing
+        # in the staged set requires strscan ~> 3.1, so the windows
+        # runtime default satisfies every edge - skip it there only.
+        # The unix triplets keep staging it: their 3.3 legs need it and
+        # compile from source fine.
+        continue
     if name in PRECOMPILED_NATIVES:
         # One row per gem: the locked variant in a candidate spelling, else
         # a swap-in by name (the lock was resolved on another platform —
