@@ -86,6 +86,9 @@ PINS = {
     "liquid": "5.6.0",  # >= 5.6.1 demands strscan >= 3.1.1 (source-only native
                         # on the 3.3 line; kept on 4.0 for closure parity —
                         # docs/build-notes.md §9)
+    "rouge": "4.7.0",   # 5.x demands strscan ~> 3.1; the 3.3 runtime defaults
+                        # 3.0.9 and the closure set is shared across lines
+                        # (closure.Gemfile carries the constraint; this asserts it)
     # metanorma rode "2.5.4" through 1.17.0 (portfolio directive
     # materialisation, metanorma#596); the stable wave shipped 2.5.6 with
     # #596 aboard, and metanorma-cli >= 1.18 floors metanorma

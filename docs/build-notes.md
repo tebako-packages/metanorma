@@ -101,6 +101,16 @@ compact index `/info/<gem>` checksum before staging.
 - **`liquid` pinned to 5.6.0** (same as fontist). liquid ≥ 5.6.1 requires
   `strscan >= 3.1.1`; strscan is source-only and the runtime's default is
   3.0.9. All liquid dependents accept 5.6.0 (`~> 5`, `>= 4.0, < 6.0`).
+- **`rouge` pinned to 4.7.0** (closure.Gemfile). rouge 5.1.0 (resolved freely
+  by the 1.18.8 graph — no edge floors it) demands `strscan ~> 3.1`; the 3.3
+  line's runtime default is strscan 3.0.9 and the closure files are shared
+  byte-identical across lines, so 5.x is uninstallable on 3.3
+  (`Gem::ConflictError: Unable to activate rouge-5.1.0, strscan-3.0.9
+  conflicts with strscan (~> 3.1)` — monitor run 46256653419's 3.3 legs).
+  4.7.0 is the 1.18.7 line's version; every dependent edge accepts it. The
+  alternative (ship strscan 3.1.x on the 3.3 line) means compiling a
+  source-only native for zero behavioral need — the same trade the liquid
+  pin took.
 - **`metanorma` pinned to 2.5.4** (metanorma-cli's `~> 2.5.1` would float).
   2.5.4 materialises absolute pdf-portfolio cover/keystore directive paths
   into the output folder (metanorma/metanorma#596): mn2pdf's JVM reads those
