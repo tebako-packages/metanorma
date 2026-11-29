@@ -25,7 +25,12 @@ SKIP_DEFAULTS = {
     # per-line delta needed: versionian is back via the ukiryu manifest-
     # contract root, and its singleton ~> 0.2 edge [0.2, 1.0) is satisfied
     # by the runtime's bundled singleton 0.3.0)
-    "json", "bigdecimal", "strscan", "racc", "drb", "uri", "minitest",
+    # strscan: rouge 5.1.0 (via the isodoc 3.7.25 rouge-5 upgrade) requires
+    # ~> 3.1, and the 3.3-line runtime default is 3.0.9 — the boot smoke
+    # dies in raise_if_conflicts (PR #171, run 46256653419, all 3.3 legs).
+    # Stage the locked 3.1.x gem; on the 4.0 line it equals the runtime
+    # default, so shadowing it is a no-op.
+    "json", "bigdecimal", "racc", "drb", "uri", "minitest",
     "securerandom", "benchmark", "ostruct", "rexml", "date", "time",
     # nkf: mechanize unconstrained → runtime default
     "nkf",
