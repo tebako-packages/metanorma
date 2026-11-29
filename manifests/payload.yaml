@@ -56,7 +56,6 @@ provides:
     - {name: metanorma-manifest, path: /bin/metanorma-manifest, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: asciidoctor, path: /bin/asciidoctor, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: canon, path: /bin/canon, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
-    - {name: coradoc, path: /bin/coradoc, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: expressir, path: /bin/expressir, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     # the font manager: repo setup/update, font install into the host
     # ~/.fontist — the chocolatey OIML leg's packaged answer
