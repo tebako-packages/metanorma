@@ -73,12 +73,10 @@ provides:
     - {name: plurimath, path: /bin/plurimath, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: png_conform, path: /bin/png_conform, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: relaton, path: /bin/relaton, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
-    - {name: reverse_adoc, path: /bin/reverse_adoc, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: suma, path: /bin/suma, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: svg_conform, path: /bin/svg_conform, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: unitsdb, path: /bin/unitsdb, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: vectory, path: /bin/vectory, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
-    - {name: w2a, path: /bin/w2a, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: w2m, path: /bin/w2m, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     # --- declared-but-inactive (active: false): library-bundled helper
     # CLIs, format converters, gem dev tools. Dispatchable on demand,
