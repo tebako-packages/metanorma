@@ -30,8 +30,14 @@ SKIP_DEFAULTS = {
     # dies in raise_if_conflicts (PR #171, run 46256653419, all 3.3 legs).
     # Stage the locked 3.1.x gem; on the 4.0 line it equals the runtime
     # default, so shadowing it is a no-op.
-    "json", "bigdecimal", "racc", "drb", "uri", "minitest",
-    "securerandom", "benchmark", "ostruct", "rexml", "date", "time",
+    # uri/benchmark/rexml: the 3.3-line runtime defaults predate edges the
+    # staged set requires — activesupport needs uri >= 0.13.1 (3.3 default
+    # 0.13.0), ea needs benchmark ~> 0.5 (3.3 default 0.3.0), omnizip +
+    # lutaml-jsonschema need rexml ~> 3.3 (3.3 default 3.2.6). Stage the
+    # locked gems; on the 4.0 line the staged versions equal or exceed the
+    # runtime defaults, so shadowing is a no-op there.
+    "json", "bigdecimal", "racc", "drb", "minitest",
+    "securerandom", "ostruct", "date", "time",
     # nkf: mechanize unconstrained → runtime default
     "nkf",
     # reline: readline (sparql) unconstrained → runtime-bundled;
