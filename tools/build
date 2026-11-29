@@ -673,17 +673,23 @@ done
 # `executables` of EXACTLY ONE staged gemspec (zero = the closure dropped
 # the gem; two = an ambiguity the stub's Gem::Specification scan could
 # mis-resolve).
-drifts="$("$MANIFEST_RUBY" -ryaml -e 'YAML.load_file(ARGV[0]).fetch("provides").fetch("entrypoints").each { |e| puts e.fetch("name") }' \
-  "$FEEDSTOCK/manifests/payload.yaml" | while read -r cmdname; do
+# Report EVERY drift in one run: the closure's gem set moves wholesale when
+# an upstream dep retires, and exiting on the first mismatch turns the fix
+# into one-CI-round-trip-per-exe whack-a-mole — the 1.18.8 sweep took three
+# builds to enumerate. NOTE the process-substitution shape: wrapping this
+# loop in "$( … )" breaks bash 3.2 (the macOS runners' /bin/bash), whose
+# substitution parser miscounts parens inside quoted strings.
+drift_count=0
+while read -r cmdname; do
   [ "$cmdname" = "metanorma" ] && continue
   hits="$(grep -hE '\.executables\s*=' "$G"/specifications/*.gemspec | grep -cF "\"$cmdname\"" || true)"
-  # Report EVERY drift in one run: the closure's gem set moves wholesale
-  # when an upstream dep retires, and exiting on the first mismatch turns
-  # the fix into one-CI-round-trip-per-exe whack-a-mole (the 1.18.8 sweep:
-  # coradoc, then reverse_adoc, then convert2oscalyaml.rb — three runs).
-  [ "$hits" = "1" ] || echo "declaration drift: $cmdname is the executable of $hits staged gems (want exactly 1)"
-done)"
-if [ -n "$drifts" ]; then echo "$drifts"; exit 1; fi
+  if [ "$hits" != "1" ]; then
+    echo "declaration drift: $cmdname is the executable of $hits staged gems (want exactly 1)"
+    drift_count=$((drift_count + 1))
+  fi
+done < <("$MANIFEST_RUBY" -ryaml -e 'YAML.load_file(ARGV[0]).fetch("provides").fetch("entrypoints").each { |e| puts e.fetch("name") }' \
+  "$FEEDSTOCK/manifests/payload.yaml")
+[ "$drift_count" -eq 0 ] || exit 1
 echo "declared commands staged and verified against the closure"
 cp "$FEEDSTOCK/templates/local/stub.rb" "$PAYLOAD/local/stub.rb"
 
