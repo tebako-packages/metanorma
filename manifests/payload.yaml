@@ -77,7 +77,6 @@ provides:
     - {name: svg_conform, path: /bin/svg_conform, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: unitsdb, path: /bin/unitsdb, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: vectory, path: /bin/vectory, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
-    - {name: w2m, path: /bin/w2m, args_default: [], runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     # --- declared-but-inactive (active: false): library-bundled helper
     # CLIs, format converters, gem dev tools. Dispatchable on demand,
     # never PATH-registered by default — generic names (console, setup,
