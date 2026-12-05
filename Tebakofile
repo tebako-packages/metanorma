@@ -9,7 +9,7 @@ upstream:
   # rubygems compact index and every .gem is sha256-verified against the
   # /info/<gem> checksum before use (tools/build).
   gem: "metanorma-cli"
-  version: "1.18.9"
+  version: "1.19.0"
   source: "https://rubygems.org"
 
 build:
@@ -154,13 +154,14 @@ build:
   libyaml:
     url: "https://pyyaml.org/download/libyaml/yaml-0.2.5.tar.gz"
     sha256: "c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4"
-  # Resolution overrides, each justified in docs/build-notes.md:
-  pins:
-    liquid: "5.6.0"        # >= 5.6.1 demands strscan >= 3.1.1 (source-only native)
-    metanorma: "2.5.4"     # portfolio directive materialisation (metanorma#596):
-                           # absolute pdf-portfolio cover/keystore paths are
-                           # copied into the output folder so external readers
-                           # (mn2pdf's JVM) never dereference an in-VFS gem path
+  # Resolution overrides (each justified in docs/build-notes.md). None
+  # since 1.19.0 — the closure rides the graph as resolved:
+  # liquid rode "5.6.0" through 1.18.9 (>= 5.6.1 demands strscan >= 3.1.1);
+  # uninstallable against 1.19.0 (metanorma-cli needs liquid ~> 5.14.0) and
+  # moot since strscan 3.1.x ships on every leg. metanorma rode "2.5.4"
+  # through 1.17.0 (portfolio directive materialisation, metanorma#596);
+  # uninstallable under metanorma-cli >= 1.18 (floors metanorma
+  # >= 2.5.6.pre.alpha.2).
   # Constraints the runtime's own default/bundled gems already satisfy — the
   # payload relies on the runtime for these (runtime-required kind: app).
   # Shared by both ruby lines today; if a future line's default-gem set
@@ -168,7 +169,11 @@ build:
   # per-line `pins:`/`skip_defaults:` block under build.runtime.lines.<line>
   # merged over these — derive the delta from the line runtime's own
   # `gem list --default`, never by guess (docs/build-notes.md §9).
-  skip_defaults: [json, bigdecimal, strscan, racc, drb, uri, minitest,
+  # NOT strscan: rouge 5 (closure.Gemfile floors it at ~> 5.0) requires
+  # ~> 3.1 and the 3.3-line runtime default is 3.0.9 — the closure ships
+  # strscan 3.1.x on every leg (windows builds it in the manual native
+  # pass; tools/gen_closure).
+  skip_defaults: [json, bigdecimal, racc, drb, uri, minitest,
                   securerandom, benchmark, ostruct, rexml, date, time,
                   nkf, reline, io-console, prism,
                   stringio, timeout, yaml, singleton, ruby2_keywords,
@@ -359,7 +364,7 @@ platforms:
                            # same clang deviation as the x86_64 musl leg);
                            # precompiled natives swapped for their
                            # aarch64-linux-musl variants
-  - x86_64-windows-ucrt    # built by CI (green incl. the six source-built
+  - x86_64-windows-ucrt    # built by CI (green incl. the seven source-built
                            # natives); the boot smoke is ENFORCED on this
                            # runtime line (the W2 windows fixes landed in
                            # 0.16.4); published since the 1.16.9 line

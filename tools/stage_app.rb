@@ -2,14 +2,14 @@
 # deploy-driver shim on POSIX, as a driver-image entry on windows — never
 # the host ruby). Installs the pinned closure into the staging GEM_HOME;
 # the source-only natives (brotli, ox, oga, ruby-ll, psych,
-# websocket-driver) arrive pre-fetched and get per-triplet source builds
-# against the SDK header dir (RUBYOPT preload, tools/sdk_patch.rb).
+# websocket-driver, strscan) arrive pre-fetched and get per-triplet source
+# builds against the SDK header dir (RUBYOPT preload, tools/sdk_patch.rb).
 #
 # ENV in:  STAGE_DIR      staging GEM_HOME (host path)
 #          GEMPKGS_DIR    directory of sha256-verified .gem files
 #          CERT_DIR       host dir for CA cert copies (memfs is C-invisible)
 #          LIBYAML_SRC    extracted libyaml source dir (psych build)
-#          MANUAL_NATIVES when set (windows leg), the six source-only
+#          MANUAL_NATIVES when set (windows leg), the seven source-only
 #                         natives are SKIPPED — tools/stage_native_manual.rb
 #                         builds them (no ExtConfBuilder spawn on Windows)
 #          ABI_OUT        when set (windows leg), Gem::Platform.local is
@@ -36,14 +36,15 @@ Gem::Request.singleton_class.prepend(TebakoDeployCerts)
 stage = ENV.fetch("STAGE_DIR")
 gempkgs = ENV.fetch("GEMPKGS_DIR")
 
-# The six source-only natives the windows leg builds manually (prefix match
-# on the .gem file name — each matches exactly one closure entry).
-MANUAL_GEMS = %w[brotli- ox- oga- ruby-ll- psych- websocket-driver-].freeze
+# The seven source-only natives the windows leg builds manually (prefix
+# match on the .gem file name — each matches exactly one closure entry).
+MANUAL_GEMS = %w[brotli- ox- oga- ruby-ll- psych- websocket-driver-
+                 strscan-].freeze
 
 require "rubygems/gem_runner"
 Dir[File.join(gempkgs, "*.gem")].sort.each do |gem_file|
   base = File.basename(gem_file)
-  # windows leg: these six are built and installed by
+  # windows leg: these seven are built and installed by
   # tools/stage_native_manual.rb (no ruby shim / no memfs spawn on Windows —
   # rubygems' ExtConfBuilder subprocess cannot run there).
   next if ENV["MANUAL_NATIVES"] && MANUAL_GEMS.any? { |g| base.start_with?(g) }

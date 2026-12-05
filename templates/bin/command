@@ -16,7 +16,7 @@
 # Mounting discipline identical to templates/bin/metanorma: the gem home
 # is derived from this file's own location because the payload mounts at
 # an arbitrary point (spec 07 mounts it at "/"); the runtime's default
-# gem dir (its own image) supplies the default gems (strscan, rexml's
+# gem dir (its own image) supplies the default gems (rexml's
 # chain, json, ...).
 
 # Windows mount-addressing (identical to templates/bin/metanorma — keep

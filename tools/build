@@ -4,10 +4,11 @@
 #
 # Legs:
 #   aarch64-macos (default) — shim staging: the stub press's deploy-driver
-#     shim (o/p/ruby) runs every ruby process; the six source-only natives
-#     (brotli, ox, oga, ruby-ll, psych, websocket-driver) build against the
-#     feedstock SDK header dir (RUBYOPT preload), psych against the pinned
-#     libyaml source (--with-libyaml-source-dir). Imaging: tfs mkimage.
+#     shim (o/p/ruby) runs every ruby process; the seven source-only natives
+#     (brotli, ox, oga, ruby-ll, psych, websocket-driver, strscan) build
+#     against the feedstock SDK header dir (RUBYOPT preload), psych against
+#     the pinned libyaml source (--with-libyaml-source-dir). Imaging:
+#     tfs mkimage.
 #   x86_64-macos (TRIPLET=) — the aarch64-macos shape verbatim (same darwin
 #     SDK header dir + sdk_patch preload); the CI leg runs on macos-15-intel.
 #   x86_64-linux-gnu (TRIPLET=) — the same POSIX shim staging; the mkmf
@@ -28,7 +29,7 @@
 #   x86_64-windows-ucrt (TRIPLET=) — driver staging: no ruby shim exists on
 #     Windows (tebako-cli deploy.rs), so the staging scripts run as entries
 #     of a purpose-built driver image (tfs mkimage) with the env image
-#     handed over via TEBAKO_RUNTIME_IMAGE. The six source-only natives are
+#     handed over via TEBAKO_RUNTIME_IMAGE. The seven source-only natives are
 #     built without rubygems' ExtConfBuilder (tools/stage_native_manual.rb)
 #     against an SDK + import library assembled from the pinned ruby
 #     tarball; psych links a host-built static libyaml via dir_config (its
@@ -478,8 +479,8 @@ case "$TRIPLET" in
     export STAGE_DIR="$WORK/stage" GEMPKGS_DIR="$WORK/gempkgs"
     export LIBYAML_SRC
     # The source-only natives (brotli, ox, oga, ruby-ll, psych,
-    # websocket-driver) build here (mkmf re-enters the runtime via the
-    # shim). PKG_CONFIG_LIBDIR masks system libs (libbrotli, libyaml) so
+    # websocket-driver, strscan) build here (mkmf re-enters the runtime via
+    # the shim). PKG_CONFIG_LIBDIR masks system libs (libbrotli, libyaml) so
     # the gems build their vendored/pinned sources (self-contained
     # payload; tools/stage_app.rb). mkmf inputs: the shim's own
     # build_overrides point at the CLI-provisioned runtime SDK; the macOS
@@ -496,8 +497,10 @@ case "$TRIPLET" in
     unset PKG_CONFIG_LIBDIR RUBYOPT
     # stage_app.rb installs the closure's .gem set as-is — the natives it
     # built are exactly the closure's rows (an absent row is the graph's
-    # prerogative: 1.18.4 dropped oga/ruby-ll/psych).
-    for name in brotli ox oga ruby-ll websocket-driver psych; do
+    # prerogative: 1.18.4 dropped oga/ruby-ll/psych). strscan rides this
+    # list since rouge 5 (every leg ships it; rouge needs ~> 3.1 and the
+    # 3.3-line runtime default is 3.0.9).
+    for name in brotli ox oga ruby-ll websocket-driver strscan psych; do
       awk -v n="$name" 'index($1, n"-") == 1 {found=1} END {exit !found}' "$CLOSURE"         && NATIVES_BUILT="$NATIVES_BUILT $name"
     done
     ;;
@@ -538,7 +541,7 @@ case "$TRIPLET" in
 
     step "stage the closure with the runtime ruby via the driver image"
     # rubygems' ExtConfBuilder cannot run on Windows (no shim, no memfs
-    # spawn): precompiled + pure gems install fine, the six source-only
+    # spawn): precompiled + pure gems install fine, the seven source-only
     # natives are skipped here and built manually below.
     MANUAL_NATIVES=1 run_driver /stage_app.rb > "$WORK/stage.log" 2>&1 || true
     grep -q "STAGE-OK" "$WORK/stage.log" \
@@ -547,7 +550,7 @@ case "$TRIPLET" in
     EXT_PLATFORM="$(cat "$WORK/abi.txt")"
     echo "staging runtime platform: $EXT_PLATFORM"
 
-    # ----------------------- the six source-only natives, one manual
+    # ----------------------- the seven source-only natives, one manual
     # in-process extconf + host make + rubygems-shaped place per gem
     # (tools/stage_native_manual.rb). The table's versions come from the
     # closure file (never pinned twice); ext dir + create_makefile target
@@ -566,7 +569,7 @@ case "$TRIPLET" in
     # past the runtime default 5.3.1) — skip it loudly. A closure row for
     # a source-only native NOT in this list fails at the built-target
     # verification below (its target never lands).
-    for name in brotli ox oga ruby-ll websocket-driver psych; do
+    for name in brotli ox oga ruby-ll websocket-driver strscan psych; do
       full="$(awk -v n="$name" 'index($1, n"-") == 1 {print $1}' "$CLOSURE")"
       [ -n "$full" ] || { echo "-- $name: absent from the closure (the graph dropped it); skipped"; continue; }
       NATIVES_BUILT="$NATIVES_BUILT $name"
@@ -579,6 +582,10 @@ case "$TRIPLET" in
         psych)            extdir="ext/psych";            target="psych"
           args="--with-libyaml-include=$(winpath "$LIBYAML_SRC/include") --with-libyaml-lib=$(winpath "$LIBYAML_BUILD/src/.libs")" ;;
         websocket-driver) extdir="ext/websocket-driver"; target="websocket_mask" ;;
+        # strscan ships no precompiled gem and rouge 5 needs ~> 3.1 (the
+        # 3.3-line runtime default is 3.0.9), so it cannot be skipped on
+        # this leg; plain mkmf extconf (have_func/have_const probes only)
+        strscan)          extdir="ext/strscan";          target="strscan" ;;
       esac
       echo "-- $full ($extdir → $target.${SOEXT})"
       NATIVE_GEM="$(winpath "$WORK/gempkgs/$full.gem")" \
@@ -613,6 +620,7 @@ for name in $NATIVES_BUILT; do
     ruby-ll)          ext=libll ;;
     psych)            ext=psych ;;
     websocket-driver) ext=websocket_mask ;;
+    strscan)          ext=strscan ;;
   esac
   found=$(find "$WORK/stage/extensions" -name "$ext.$SOEXT" 2>/dev/null | head -1 || true)
   [ -n "$found" ] || { echo "native build missing: $ext.$SOEXT (for $name, present in the closure)"; exit 1; }
