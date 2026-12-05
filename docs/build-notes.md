@@ -971,7 +971,17 @@ Four recipe changes, each forced by the 1.19.0 graph:
 - **`rhoella` joins `PRECOMPILED_NATIVES`.** 0.3.0 turned native (a Rust
   extension over rb_sys; the 0.2.x line was pure ruby — the 1.18.9
   closure carried 0.1.2): full platform matrix incl. `x64-mingw-ucrt`,
-  with the plain `-aarch64-linux`/`-x86_64-linux` spellings.
+  with the plain `-aarch64-linux`/`-x86_64-linux` spellings. The closure
+  must carry **rhoella ≥ 0.3.2**: 0.3.1's native engine never hands the
+  Rust core the package resolved through the installed rhoella-cldr gem,
+  so every compile dies with `Rhoella::CldrError` — exactly what this
+  roll's second CI round (run 47507705292, plain `liquid` 5.14.0, still
+  0.3.1) hit at the press-time payload checks on the legs where the
+  extension loads: `Fatal Error: no CLDR data package found — install the
+  rhoella-cldr gem …` at `rhoella-0.3.1-*/reference/ruby/rhoella/native.rb:177`
+  via `Rhoella.calendar_symbols` (the boot smoke alone does not see it;
+  the musl legs ran the Ruby reference engine — the precompiled musl
+  extension does not load — and compiled fine). Fixed in rhoella#58.
 - **No resolution overrides remain.** The `liquid` 5.6.0 pin (carried
   through 1.18.9) is uninstallable against 1.19.0 — metanorma-cli itself
   requires `liquid ~> 5.14.0`, and ea 0.6.185 requires `~> 5.14` — and
@@ -990,8 +1000,10 @@ the skip set): added `openmath` (plurimath 0.12), `rb_sys` +
 `rake-compiler-dock` (rhoella, expressir, fontisan, parsanol) and
 `rhoella-cldr`; dropped `twitter_cldr`, `camertron-eprun` and
 `cldr-plurals-runtime-rb`. Version moves incl. isodoc 3.7.24 → 3.7.43,
-metanorma-standoc 3.5.36 → 3.5.45, metanorma 2.5.28 → 2.5.37,
-plurimath 0.11.20 → 0.12.6, mn2pdf 2.77 → 2.80, liquid 5.6.0 → 5.14.0.
+metanorma-standoc 3.5.36 → 3.5.45, metanorma 2.5.28 → 2.5.38,
+metanorma-plugin-lutaml 0.7.95 → 0.7.100, metanorma-taste 1.1.21 →
+1.1.34, plurimath 0.11.20 → 0.12.6, mn2pdf 2.77 → 2.80, liquid 5.6.0 →
+5.14.0, rhoella 0.1.2 → 0.3.2.
 
 Closures: fourteen files, **238 gems per line per triplet** (was 237 on
 the unix legs and 236 on windows at 1.18.9) —
