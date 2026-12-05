@@ -29,19 +29,21 @@
 # VFS-rooted paths literal: the VFS owns the "/" namespace and holds no
 # symlinks, so the lexical form IS the resolved form. Host paths (A:/t,
 # drive letters, cwd-based relatives) keep the real semantics. When the
-# driver names the VFS drive (TEBAKO_VFS_DRIVE), a rooted VFS path is
-# spelled on it — A:/lib/... — because a native's OS-level read of a
-# drive-less "/lib/..." resolves against the cwd drive (spec 22 §4a); the
+# driver names the VFS drive (TEBAKO_VFS_DRIVE — the letter is a tebako
+# configuration, never a fixed A:), a rooted VFS path is spelled on it,
+# letter included, because a native's OS-level read of a drive-less
+# "/lib/..." resolves against the cwd drive (spec 22 §4a); the
 # interpreter is served either way.
 if RUBY_PLATFORM =~ /mingw|mswin/
   class << File
     alias_method :__tebako_payload_expand_path, :expand_path
     alias_method :__tebako_payload_realpath, :realpath
 
-    # The VFS drive the driver exported ("A:" or "A"); nil when an older
-    # driver exports nothing.
+    # The VFS drive the driver exported — the letter is a tebako
+    # configuration, never a fixed one ("A", "A:" and "A:/" all read);
+    # nil when an older driver exports nothing.
     def __tebako_payload_vfs_drive
-      letter = ENV["TEBAKO_VFS_DRIVE"].to_s[/\A([A-Za-z])/, 1]
+      letter = ENV["TEBAKO_VFS_DRIVE"].to_s[/\A([A-Za-z]):?\/?\z/, 1]
       letter && "#{letter.upcase}:"
     end
 
