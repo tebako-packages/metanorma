@@ -1,0 +1,6 @@
+= The native-core data seam probe
+
+// checks.rhoella-seam converts this document AFTER the probe ran
+// (asciidoctor -r fixtures/rhoella-seam/rhoella_seam.rb): the conversion's
+// exit status and probe.html prove the entrypoint completed. The probe's
+// verdict — RHOELLA_SEAM_OK, _SKIP or _FAIL — is on stdout.
