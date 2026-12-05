@@ -740,7 +740,16 @@ CLOSURE_JSON="$WORK/closure-$PAYLOAD_VERSION-$ASSET_PLATFORM.json"
   File.write(ARGV[2], JSON.pretty_generate(
     { payload: "metanorma", version: ARGV[3], platform: ARGV[4], gems: specs }
   ) + "\n")
-' "$G" "$GEMS_YAML" "$CLOSURE_JSON" "$PAYLOAD_VERSION" "$ASSET_PLATFORM"
+  # materialize_dirs (manifests/payload.yaml) names the staged rhoella-cldr
+  # gem dir: the version is read from the stage, and anything but exactly
+  # one specification is closure drift the declaration must be revisited
+  # for — never a dangling in-image path.
+  cldr = specs.select { |g| g[:name] == "rhoella-cldr" }
+  abort("rhoella-cldr: #{cldr.length} staged specifications (want exactly 1) — " \
+        "revisit materialize_dirs in manifests/payload.yaml") unless cldr.length == 1
+  File.write(ARGV[5], cldr.first[:version])
+' "$G" "$GEMS_YAML" "$CLOSURE_JSON" "$PAYLOAD_VERSION" "$ASSET_PLATFORM" \
+  "$WORK/rhoella-cldr-version.txt"
 echo "inventory: $(grep -c '^    - {name:' "$GEMS_YAML") gems"
 
 step "fill the manifest (embedded at /__tpkg__/manifest.yaml — tier 1)"
@@ -751,12 +760,15 @@ step "fill the manifest (embedded at /__tpkg__/manifest.yaml — tier 1)"
 # real one for the release's SHA256SUMS/registry tier.
 MAN_EMBED="$PAYLOAD/__tpkg__/manifest.yaml"
 mkdir -p "$PAYLOAD/__tpkg__"
+RHOELLA_CLDR_VER="$(cat "$WORK/rhoella-cldr-version.txt")"
 sed -e "s|created: \"[^\"]*\"|created: \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"|" \
     -e "s|commit: \"0*\"|commit: \"$(git -C "$FEEDSTOCK" rev-parse HEAD)\"|" \
     -e "s|@@PAYLOAD_VERSION@@|$PAYLOAD_VERSION|" \
     -e "s|@@GEM_VERSION@@|$GEM_VERSION_FILL|" \
     -e "s|@@CONSTRAINT@@|$RUBY_CONSTRAINT|" \
     -e "s|@@ABI@@|$EXT_PLATFORM|" \
+    -e "s|@@RUBY_API@@|$API_V|" \
+    -e "s|@@RHOELLA_CLDR_VER@@|$RHOELLA_CLDR_VER|" \
     -e "s|platforms: \[.*\]|platforms: [$TRIPLET]|" \
     -e "/^  gems: \"@@GEMS@@\"\$/r $GEMS_YAML" \
     -e "/^  gems: \"@@GEMS@@\"\$/d" \
@@ -767,7 +779,7 @@ if grep -q '@@[A-Z_]*@@' "$MAN_EMBED"; then
   grep -n '@@[A-Z_]*@@' "$MAN_EMBED"
   exit 1
 fi
-echo "embedded manifest: $MAN_EMBED (payload version $PAYLOAD_VERSION, constraint $RUBY_CONSTRAINT, abi $EXT_PLATFORM)"
+echo "embedded manifest: $MAN_EMBED (payload version $PAYLOAD_VERSION, constraint $RUBY_CONSTRAINT, abi $EXT_PLATFORM, materialize_dirs: rhoella-cldr-$RHOELLA_CLDR_VER/data)"
 
 # --------------------------------------------------------- check fixtures
 # spec 26 §1: the html-xml check's fixtures image at /__tpkg__/check/html-xml/
