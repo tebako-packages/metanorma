@@ -4,7 +4,8 @@
 # by tools/resolve_closure. Plain HTTP only (no ruby).
 #
 #   - drops the runtime-default gems the recipe's skip_defaults covers
-#     (justified in docs/build-notes.md)
+#     (justified in docs/build-notes.md); strscan is NOT among them — the
+#     locked 3.1.x gem rides every closure, windows included
 #   - keeps only <triplet-platform> variants of the precompiled native gems
 #     (with the documented fallbacks: glibc gems often ship plain
 #     `-x86_64-linux` next to `-x86_64-linux-gnu`; a platform the resolving
@@ -25,11 +26,15 @@ SKIP_DEFAULTS = {
     # per-line delta needed: versionian is back via the ukiryu manifest-
     # contract root, and its singleton ~> 0.2 edge [0.2, 1.0) is satisfied
     # by the runtime's bundled singleton 0.3.0)
-    # strscan: rouge 5.1.0 (via the isodoc 3.7.25 rouge-5 upgrade) requires
-    # ~> 3.1, and the 3.3-line runtime default is 3.0.9 — the boot smoke
-    # dies in raise_if_conflicts (PR #171, run 46256653419, all 3.3 legs).
-    # Stage the locked 3.1.x gem; on the 4.0 line it equals the runtime
-    # default, so shadowing it is a no-op.
+    # NOT strscan: rouge 5.x (floored ~> 5.0 by closure.Gemfile — every
+    # isodoc >= 3.7.25 requires it) needs ~> 3.1, and the 3.3-line runtime
+    # default is 3.0.9 — the boot smoke dies in raise_if_conflicts (PR
+    # #171, run 46256653419, all 3.3 legs). The locked 3.1.x gem ships on
+    # EVERY leg, windows included: there `gem install` cannot compile an
+    # extension (run 46269119259, both ucrt legs), so tools/build builds it
+    # in the manual native pass. On the 4.0 line the runtime already
+    # defaults to a 3.1.x strscan, so the staged gem shadows it within
+    # the same line.
     # uri/benchmark/rexml: the 3.3-line runtime defaults predate edges the
     # staged set requires — activesupport needs uri >= 0.13.1 (3.3 default
     # 0.13.0), ea needs benchmark ~> 0.5 (3.3 default 0.3.0), omnizip +
@@ -91,15 +96,22 @@ PRECOMPILED_NATIVES = {"nokogiri", "ffi", "libpng", "parsanol", "sqlite3",
                        # carried only as x86_64 variants, so the list
                        # never met their other-platform spellings; the
                        # 1.18.1 lock resolves the full matrix
-                       "expressir", "google-protobuf", "sass-embedded"}
+                       "expressir", "google-protobuf", "sass-embedded",
+                       # rhoella 0.3.0 turned native (a Rust extension over
+                       # rb_sys; the 0.2.x line was pure ruby): the locale
+                       # data isodoc, isodoc-i18n, ladl and plurimath read.
+                       # Full platform matrix incl. x64-mingw-ucrt, with the
+                       # plain -aarch64-linux and -x86_64-linux spellings
+                       # (like libpng/parsanol); it first resolved in the
+                       # 1.19.0 closure.
+                       "rhoella"}
 # Resolution overrides, each justified in docs/build-notes.md (Tebakofile pins):
 PINS = {
     "liquid": "5.6.0",  # >= 5.6.1 demands strscan >= 3.1.1 (source-only native
                         # on the 3.3 line; kept on 4.0 for closure parity —
                         # docs/build-notes.md §9)
-    "rouge": "4.7.0",   # 5.x demands strscan ~> 3.1; the 3.3 runtime defaults
-                        # 3.0.9 and the closure set is shared across lines
-                        # (closure.Gemfile carries the constraint; this asserts it)
+    # rouge is not pinned: closure.Gemfile floors it at ~> 5.0 and the
+    # lock's 5.x rides (metanorma-cli 1.19.0's isodoc requires it).
     # metanorma rode "2.5.4" through 1.17.0 (portfolio directive
     # materialisation, metanorma#596); the stable wave shipped 2.5.6 with
     # #596 aboard, and metanorma-cli >= 1.18 floors metanorma
@@ -153,19 +165,6 @@ skipped = sorted(set(specs) & SKIP_DEFAULTS)
 cands = platform_candidates(platform)
 for name in sorted(specs):
     if name in SKIP_DEFAULTS:
-        continue
-    if name == "strscan" and ("mingw" in platform or "windows" in platform):
-        # The caller passes the rubygems platform spelling (x64-mingw-ucrt),
-        # not the triplet - match both (run 46272500617: the first fix
-        # matched only "windows" and the ucrt closure still shipped the
-        # source gem).
-        # strscan 3.1.x ships source-only (rubygems variants: java + ruby),
-        # and the ucrt staging cannot compile it (run 46269119259). With
-        # rouge pinned 4.7.0 and liquid pinned 5.6.0 (PINS above) nothing
-        # in the staged set requires strscan ~> 3.1, so the windows
-        # runtime default satisfies every edge - skip it there only.
-        # The unix triplets keep staging it: their 3.3 legs need it and
-        # compile from source fine.
         continue
     if name in PRECOMPILED_NATIVES:
         # One row per gem: the locked variant in a candidate spelling, else

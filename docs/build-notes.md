@@ -30,7 +30,9 @@ skip-defaults policy, with these **native extensions**:
 | websocket-driver 0.8.2 | C (optional) | **built per triplet** (has a LoadError fallback to pure ruby; built anyway — the ext is trivial against the SDK headers) |
 | leptris 1.9.248.0 | C (ffi) | **precompiled** per-platform gem (canon 0.3.x's XML parser backend — entered the graph at 1.17.0 with canon 0.2.12→0.3.73) |
 | yeptris 0.6.22.1 | C (ffi) | **precompiled** per-platform gem (the stack's YAML/JSON native — entered the graph at 1.17.0) |
-| json 2.7.2, bigdecimal 3.1.5, strscan 3.0.9, racc 1.7.3, date 3.3.4 | C | **runtime-provided** (default/bundled gems of the ruby 3.3.7 runtime) |
+| json 2.7.2, bigdecimal 3.1.5, racc 1.7.3, date 3.3.4 | C | **runtime-provided** (default/bundled gems of the ruby 3.3.7 runtime) |
+| strscan 3.1.8 | C (onigmo) | no precompiled gem → **built per triplet** — entered the graph at 1.18.8: rouge 5 requires `~> 3.1` and the 3.3-line runtime default is 3.0.9 (§3 resolution policy); the windows leg builds it in the manual native pass (§7) |
+| rhoella 0.3.1 | Rust (rb_sys) | **precompiled** per-platform gem (the locale data isodoc, isodoc-i18n, ladl, plurimath and the gb/jis/un flavors read; turned native at 0.3.0 — entered the graph at 1.19.0) |
 
 So the payload is **not** `universal`: it ships per-triplet and the
 entrypoint's `runtime_requirement` is the ABI line **`~> 3.3.0`** (the
@@ -101,16 +103,22 @@ compact index `/info/<gem>` checksum before staging.
 - **`liquid` pinned to 5.6.0** (same as fontist). liquid ≥ 5.6.1 requires
   `strscan >= 3.1.1`; strscan is source-only and the runtime's default is
   3.0.9. All liquid dependents accept 5.6.0 (`~> 5`, `>= 4.0, < 6.0`).
-- **`rouge` pinned to 4.7.0** (closure.Gemfile). rouge 5.1.0 (resolved freely
-  by the 1.18.8 graph — no edge floors it) demands `strscan ~> 3.1`; the 3.3
-  line's runtime default is strscan 3.0.9 and the closure files are shared
-  byte-identical across lines, so 5.x is uninstallable on 3.3
-  (`Gem::ConflictError: Unable to activate rouge-5.1.0, strscan-3.0.9
-  conflicts with strscan (~> 3.1)` — monitor run 46256653419's 3.3 legs).
-  4.7.0 is the 1.18.7 line's version; every dependent edge accepts it. The
-  alternative (ship strscan 3.1.x on the 3.3 line) means compiling a
-  source-only native for zero behavioral need — the same trade the liquid
-  pin took.
+  The 1.19.0 roll leaves the pin untouched: with strscan 3.1.x now shipped
+  on every leg (next bullet) the edge would resolve, but unpinning liquid
+  is outside that roll's scope.
+- **`rouge` floored at `~> 5.0`** (closure.Gemfile; owner ruling of
+  2026-12-05). metanorma-cli 1.19.0's isodoc 3.7.43 requires
+  `rouge ~> 5.0` (as every isodoc since 3.7.25 does), so the 4.7.0 pin the
+  1.18.x closures carried no longer resolves. rouge 5.x demands
+  `strscan ~> 3.1` while the 3.3-line runtime default is 3.0.9, so the
+  closure **ships strscan 3.1.x on every leg** instead of pinning around
+  it: the unix triplets compile it through the shim's ExtConfBuilder path
+  (green on all six legs in monitor run 46269119259), and the ucrt leg —
+  where `gem install` cannot build an extension (the same run, both
+  windows legs) — builds it in the manual native pass, seventh in the §7
+  table. gen_closure's windows strscan skip is retired with the pin.
+  This retires the earlier trade (rouge 4.7.0 + skip on windows), which
+  only held while nothing in the staged set needed strscan ~> 3.1.
 - **`metanorma` pinned to 2.5.4** (metanorma-cli's `~> 2.5.1` would float).
   2.5.4 materialises absolute pdf-portfolio cover/keystore directive paths
   into the output folder (metanorma/metanorma#596): mn2pdf's JVM reads those
@@ -126,8 +134,8 @@ compact index `/info/<gem>` checksum before staging.
   the shim (72 gems) and every dependency edge onto each candidate was
   checked against the shipped version.
   - fontist-class: `json` (fontist: ~> 2.0 → 2.7.2), `bigdecimal`
-    (json-schema: >= 3.1, < 5 → 3.1.5; ox: >= 3.0), `strscan` (via the
-    liquid pin), `racc` (bibtex-ruby: ~> 1.7 → 1.7.3; nokogiri: ~> 1.4),
+    (json-schema: >= 3.1, < 5 → 3.1.5; ox: >= 3.0), `racc`
+    (bibtex-ruby: ~> 1.7 → 1.7.3; nokogiri: ~> 1.4),
     `drb`, `uri` (>= 0.13.1), `minitest` (>= 5.1), `securerandom` (>= 0.3),
     `benchmark`, `ostruct`, `rexml` (json-ld/omnizip/rdf-xsd: ~> 3.2 /
     ~> 3.3 → 3.3.9), `date` (psych/time: unconstrained → 3.3.4), `time`
@@ -151,6 +159,10 @@ compact index `/info/<gem>` checksum before staging.
     "~> 0.1.0"` answered `did find: [net-ftp-0.3.4]` → restored).
   - **absent from the runtime entirely** (must ship): `scanf 1.0.0`,
     `webrick 1.9.2`.
+  - **left the skip set**: `strscan` (listed until the 1.19.0 roll as
+    "via the liquid pin") — shipped since rouge 5 requires `~> 3.1`
+    (§3's rouge bullet). `Tebakofile`'s `skip_defaults` shadow no longer
+    lists it either; the other skips stand as validated.
 
 ## 4. Verification (2026-07-27, macOS arm64)
 
@@ -312,7 +324,7 @@ ships per-triplet with the ABI-line `runtime_requirement ~> 3.3.0`
   spec 17 bare-image grammar; no tpkg trailer needed). The abi line is
   written out by `stage_app.rb` itself (`Gem::Platform.local` →
   `abi.txt`) — derived, never pinned.
-- **The six source-only natives** (fontist had one; metanorma has six):
+- **The seven source-only natives** (fontist had one; metanorma has seven):
   rubygems' ExtConfBuilder spawns `Gem.ruby` — impossible on Windows.
   `tools/stage_native_manual.rb` instead runs each `extconf.rb`
   **in-process** (`$0` pinned to `extconf.rb` — mkmf anchors srcdir/TARGET
@@ -336,6 +348,7 @@ ships per-triplet with the ABI-line `runtime_requirement ~> 3.3.0`
   | ruby-ll 2.2.0 | `ext/c` | `libll` | `lib/libll.so` | — |
   | psych 5.2.6 | `ext/psych` | `psych` | `lib/psych.so` | dir_config against the host-built static libyaml (below) |
   | websocket-driver 0.8.2 | `ext/websocket-driver` | `websocket_mask` | `lib/websocket_mask.so` | — |
+  | strscan 3.1.8 | `ext/strscan` | `strscan` | `lib/strscan.so` | added at 1.19.0 (rouge 5, §3); plain mkmf — `have_func`/`have_const` probes only, no vendored sources |
 - **psych's libyaml**: with `--with-libyaml-source-dir` psych's extconf
   runs libyaml's `configure` via `system()` — a shell script a mingw ruby
   cannot exec (no POSIX spawn). The leg therefore builds libyaml 0.2.5
@@ -919,3 +932,52 @@ offline GPG `.asc`).
   cross-checked against the release's own `osv-scanner_SHA256SUMS` (the
   tebako tools fetch's discipline). The scheduled findings workflow is
   metanorma#169's, not this lane's.
+
+## 12. The 1.19.0 roll: rouge 5, strscan on every leg, rhoella native (2026-12-05)
+
+Payload bump metanorma-cli 1.18.9 → **1.19.0** on both ruby lines — a hand
+roll on the same chain (merge → tag `1.19.0-1` → build-payload's publish).
+The release monitor's own roll had been failing at its closure regen
+(run 47499183889, candidate 1.18.10: `unexpected platform variant:
+rhoella-0.3.1-aarch64-linux` — gen_closure fails closed on a native it has
+not been told about), so the recipe changes below land with the roll that
+needs all of them. 1.18.10 and 1.18.11 stay unpacked superseded stables —
+the same shape as 1.18.1–1.18.5 before the 1.18.6 roll; the monitor reads
+the pin as current.
+
+Three recipe changes, each forced by the 1.19.0 graph:
+
+- **`rouge` floored at `~> 5.0`** (`tools/closure.Gemfile`; owner ruling
+  of 2026-12-05). The 1.18.x template's `rouge = 4.7.0` no longer
+  resolves against 1.19.0 — bundler exits 6: "Because metanorma-cli >=
+  1.19.0.pre.20261204 depends on isodoc ~> 3.7.37 and isodoc >= 3.7.25
+  depends on rouge ~> 5.0". The pin's gen_closure override (PINS) is
+  retired with it (§3's rouge bullet).
+- **`strscan` ships on every leg.** rouge 5.x requires `strscan ~> 3.1`
+  and the 3.3-line runtime default is 3.0.9, so the closure can no longer
+  skip it on windows: gen_closure's ucrt skip is gone, the ucrt closure
+  carries `strscan-3.1.8`, and the windows leg builds it in the manual
+  native pass (seventh in the §7 table — `gem install` cannot compile an
+  extension there, run 46269119259). The Tebakofile's `skip_defaults`
+  shadow no longer lists it.
+- **`rhoella` joins `PRECOMPILED_NATIVES`.** 0.3.0 turned native (a Rust
+  extension over rb_sys; the 0.2.x line was pure ruby — the 1.18.9
+  closure carried 0.1.2): full platform matrix incl. `x64-mingw-ucrt`,
+  with the plain `-aarch64-linux`/`-x86_64-linux` spellings.
+
+Graph moves (fresh resolution: 255 gems in the lock, 238 shipped after
+the skip set): added `openmath` (plurimath 0.12), `rb_sys` +
+`rake-compiler-dock` (rhoella, expressir, fontisan, parsanol) and
+`rhoella-cldr`; dropped `twitter_cldr`, `camertron-eprun` and
+`cldr-plurals-runtime-rb`. Version moves incl. isodoc 3.7.24 → 3.7.43,
+metanorma-standoc 3.5.36 → 3.5.45, metanorma 2.5.28 → 2.5.37,
+plurimath 0.11.20 → 0.12.6, mn2pdf 2.77 → 2.80; liquid stays pinned at
+5.6.0.
+
+Closures: fourteen files, **238 gems per line per triplet** (was 237 on
+the unix legs and 236 on windows at 1.18.9) —
+`closure/1.19.0[-ruby3.3]-{aarch64-macos,x86_64-macos,aarch64-linux-gnu,x86_64-linux-gnu,aarch64-linux-musl,x86_64-linux-musl,x86_64-windows-ucrt}.txt`,
+byte-identical across lines (verified by cmp), every row sha256-verified
+against rubygems `/info` at generation; the windows closure swaps in
+thirteen precompiled natives by name (rhoella's `-x64-mingw-ucrt` among
+them).

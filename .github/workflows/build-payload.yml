@@ -323,7 +323,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.registry_only != 'true'
 
-      - name: Set up MSYS2 (ucrt64 toolchain for the ruby SDK + the six natives)
+      - name: Set up MSYS2 (ucrt64 toolchain for the ruby SDK + the seven natives)
         if: needs.changes.outputs.registry_only != 'true'
         # gcc-libs rides along for the msys2 toolchain's own binaries;
         # the v0.3.1 tebako windows binaries are statically linked (the
@@ -911,7 +911,7 @@ jobs:
           # the manifest fill), git for the embedded-manifest commit stamp
           # (safe.directory: the bind-mounted checkout belongs to the
           # host's runner user), build-base for the CLI's SDK configure
-          # replay + the six source-built natives. clang: the musl
+          # replay + the seven source-built natives. clang: the musl
           # runtime's rbconfig records CC=clang and CFLAGS carrying the
           # clang-only -fdeclspec (the factory builds musl rubies with
           # clang), so mkmf probes must ride clang — the gnu legs get one
@@ -1086,7 +1086,7 @@ jobs:
           # comment): bash, ruby (recipe/manifest reads), git (the
           # embedded-manifest commit stamp + safe.directory for the
           # bind-mounted checkout), build-base (SDK configure replay +
-          # the six source-built natives), clang (the musl runtime's
+          # the seven source-built natives), clang (the musl runtime's
           # rbconfig records CC=clang + clang-only CFLAGS — mkmf probes
           # must not fall back to gcc).
           apk add -q --no-cache bash curl git ruby build-base clang ca-certificates

@@ -7,7 +7,7 @@
 # (spec 07 mounts it at "/"), so the gem home is derived from this file's
 # own location instead of being baked in. The language runtime's default
 # gem dir (its own image) supplies the default gems this closure relies on
-# (json, bigdecimal, strscan, racc, rexml, date, ... — see docs/build-notes.md).
+# (json, bigdecimal, racc, rexml, date, ... — see docs/build-notes.md).
 
 # Windows mount-addressing (provisional, until the runtime grows a
 # convention): the mount triple grammar cannot carry a drive-letter mount
