@@ -62,17 +62,6 @@ if RUBY_PLATFORM =~ /mingw|mswin/
   end
 end
 
-# The rhoella native engine (the Rust core behind the locale data) reads
-# its sealed package with OS file APIs. The windows payload runtime
-# serves the image's VFS to Ruby only — a native read of a package
-# inside the payload fails ("cannot read manifest.json from
-# A:/lib/...") — so windows keeps the reference engine, which resolves
-# and reads through Ruby. POSIX runtimes interpose below libc and keep
-# the native engine. An explicit RHOELLA_ENGINE from the host wins.
-if RUBY_PLATFORM =~ /mingw|mswin/
-  ENV["RHOELLA_ENGINE"] ||= "ruby"
-end
-
 # File.expand_path("..", __dir__) would already re-root "/bin" onto the
 # cwd drive on windows; File.dirname stays lexical.
 root = File.dirname(__dir__)
