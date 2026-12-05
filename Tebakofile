@@ -154,13 +154,14 @@ build:
   libyaml:
     url: "https://pyyaml.org/download/libyaml/yaml-0.2.5.tar.gz"
     sha256: "c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4"
-  # Resolution overrides, each justified in docs/build-notes.md:
-  pins:
-    liquid: "5.6.0"        # >= 5.6.1 demands strscan >= 3.1.1 (source-only native)
-    metanorma: "2.5.4"     # portfolio directive materialisation (metanorma#596):
-                           # absolute pdf-portfolio cover/keystore paths are
-                           # copied into the output folder so external readers
-                           # (mn2pdf's JVM) never dereference an in-VFS gem path
+  # Resolution overrides (each justified in docs/build-notes.md). None
+  # since 1.19.0 — the closure rides the graph as resolved:
+  # liquid rode "5.6.0" through 1.18.9 (>= 5.6.1 demands strscan >= 3.1.1);
+  # uninstallable against 1.19.0 (metanorma-cli needs liquid ~> 5.14.0) and
+  # moot since strscan 3.1.x ships on every leg. metanorma rode "2.5.4"
+  # through 1.17.0 (portfolio directive materialisation, metanorma#596);
+  # uninstallable under metanorma-cli >= 1.18 (floors metanorma
+  # >= 2.5.6.pre.alpha.2).
   # Constraints the runtime's own default/bundled gems already satisfy — the
   # payload relies on the runtime for these (runtime-required kind: app).
   # Shared by both ruby lines today; if a future line's default-gem set

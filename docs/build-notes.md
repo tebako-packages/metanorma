@@ -100,12 +100,20 @@ compact index `/info/<gem>` checksum before staging.
 
 ### Resolution policy (pins and skips — each justified)
 
-- **`liquid` pinned to 5.6.0** (same as fontist). liquid ≥ 5.6.1 requires
-  `strscan >= 3.1.1`; strscan is source-only and the runtime's default is
-  3.0.9. All liquid dependents accept 5.6.0 (`~> 5`, `>= 4.0, < 6.0`).
-  The 1.19.0 roll leaves the pin untouched: with strscan 3.1.x now shipped
-  on every leg (next bullet) the edge would resolve, but unpinning liquid
-  is outside that roll's scope.
+- **No resolution overrides since 1.19.0.** `liquid` rode a 5.6.0 pin
+  through 1.18.9 (liquid ≥ 5.6.1 requires `strscan >= 3.1.1`; strscan is
+  source-only and the 3.3-line runtime default is 3.0.9). The pin is
+  retired: metanorma-cli 1.19.0 itself requires `liquid ~> 5.14.0` and ea
+  0.6.185 requires `~> 5.14`, so 5.6.0 is an uninstallable set — the
+  first 1.19.0 build (run 47504708445) staged clean on all fourteen legs
+  and died in every boot smoke with `Unable to activate ea-0.6.185,
+  because liquid-5.6.0 conflicts with liquid (~> 5.14)` — and its reason
+  is gone now that strscan 3.1.x ships on every leg (next bullet).
+  `gen_closure`'s PINS is empty: an override swaps a version without
+  re-resolving its dependents, so one returns only with a boot-smoke
+  proof. `metanorma 2.5.4`, the other historic pin, has been uninstallable
+  under metanorma-cli >= 1.18 since the 1.18 line; the Tebakofile's
+  `pins:` shadow is retired with both.
 - **`rouge` floored at `~> 5.0`** (closure.Gemfile; owner ruling of
   2026-12-05). metanorma-cli 1.19.0's isodoc 3.7.43 requires
   `rouge ~> 5.0` (as every isodoc since 3.7.25 does), so the 4.7.0 pin the
@@ -933,7 +941,7 @@ offline GPG `.asc`).
   tebako tools fetch's discipline). The scheduled findings workflow is
   metanorma#169's, not this lane's.
 
-## 12. The 1.19.0 roll: rouge 5, strscan on every leg, rhoella native (2026-12-05)
+## 12. The 1.19.0 roll: rouge 5, strscan on every leg, no pins, rhoella native (2026-12-05)
 
 Payload bump metanorma-cli 1.18.9 → **1.19.0** on both ruby lines — a hand
 roll on the same chain (merge → tag `1.19.0-1` → build-payload's publish).
@@ -945,7 +953,7 @@ needs all of them. 1.18.10 and 1.18.11 stay unpacked superseded stables —
 the same shape as 1.18.1–1.18.5 before the 1.18.6 roll; the monitor reads
 the pin as current.
 
-Three recipe changes, each forced by the 1.19.0 graph:
+Four recipe changes, each forced by the 1.19.0 graph:
 
 - **`rouge` floored at `~> 5.0`** (`tools/closure.Gemfile`; owner ruling
   of 2026-12-05). The 1.18.x template's `rouge = 4.7.0` no longer
@@ -964,6 +972,18 @@ Three recipe changes, each forced by the 1.19.0 graph:
   extension over rb_sys; the 0.2.x line was pure ruby — the 1.18.9
   closure carried 0.1.2): full platform matrix incl. `x64-mingw-ucrt`,
   with the plain `-aarch64-linux`/`-x86_64-linux` spellings.
+- **No resolution overrides remain.** The `liquid` 5.6.0 pin (carried
+  through 1.18.9) is uninstallable against 1.19.0 — metanorma-cli itself
+  requires `liquid ~> 5.14.0`, and ea 0.6.185 requires `~> 5.14` — and
+  its reason is gone with strscan shipping (§3). The first build of this
+  roll proved it the hard way: run 47504708445 staged all fourteen legs,
+  the windows manual strscan build included (`EXTCONF-OK`, `PLACE-OK`,
+  `native ext OK: …/x64-mingw-ucrt/4.0.0/strscan-3.1.8/strscan.so`), and
+  every boot smoke then died on `Unable to activate ea-0.6.185, because
+  liquid-5.6.0 conflicts with liquid (~> 5.14)`. A PINS override swaps
+  one version without re-resolving its dependents; the override is gone,
+  the closure rides the lock's liquid 5.14.0, and the Tebakofile's
+  `pins:` shadow is retired with it.
 
 Graph moves (fresh resolution: 255 gems in the lock, 238 shipped after
 the skip set): added `openmath` (plurimath 0.12), `rb_sys` +
@@ -971,8 +991,7 @@ the skip set): added `openmath` (plurimath 0.12), `rb_sys` +
 `rhoella-cldr`; dropped `twitter_cldr`, `camertron-eprun` and
 `cldr-plurals-runtime-rb`. Version moves incl. isodoc 3.7.24 → 3.7.43,
 metanorma-standoc 3.5.36 → 3.5.45, metanorma 2.5.28 → 2.5.37,
-plurimath 0.11.20 → 0.12.6, mn2pdf 2.77 → 2.80; liquid stays pinned at
-5.6.0.
+plurimath 0.11.20 → 0.12.6, mn2pdf 2.77 → 2.80, liquid 5.6.0 → 5.14.0.
 
 Closures: fourteen files, **238 gems per line per triplet** (was 237 on
 the unix legs and 236 on windows at 1.18.9) —

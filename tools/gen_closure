@@ -105,18 +105,22 @@ PRECOMPILED_NATIVES = {"nokogiri", "ffi", "libpng", "parsanol", "sqlite3",
                        # (like libpng/parsanol); it first resolved in the
                        # 1.19.0 closure.
                        "rhoella"}
-# Resolution overrides, each justified in docs/build-notes.md (Tebakofile pins):
-PINS = {
-    "liquid": "5.6.0",  # >= 5.6.1 demands strscan >= 3.1.1 (source-only native
-                        # on the 3.3 line; kept on 4.0 for closure parity —
-                        # docs/build-notes.md §9)
-    # rouge is not pinned: closure.Gemfile floors it at ~> 5.0 and the
-    # lock's 5.x rides (metanorma-cli 1.19.0's isodoc requires it).
-    # metanorma rode "2.5.4" through 1.17.0 (portfolio directive
-    # materialisation, metanorma#596); the stable wave shipped 2.5.6 with
-    # #596 aboard, and metanorma-cli >= 1.18 floors metanorma
-    # >= 2.5.6.pre.alpha.2 — pinning below that is an uninstallable set.
-}
+# Resolution overrides, each justified in docs/build-notes.md (Tebakofile pins).
+# None since 1.19.0 — the graph rides as resolved:
+# - liquid rode "5.6.0" through 1.18.9 (>= 5.6.1 demands strscan >= 3.1.1,
+#   which the 3.3-line runtime default 3.0.9 cannot feed). Uninstallable
+#   against 1.19.0: metanorma-cli itself requires liquid ~> 5.14.0 and ea
+#   requires ~> 5.14 (the boot smoke died on every leg of run 47504708445:
+#   "Unable to activate ea-0.6.185, because liquid-5.6.0 conflicts with
+#   liquid (~> 5.14)"), and strscan 3.1.x now ships on every leg, so the
+#   pin's reason is gone.
+# - rouge is not pinned: closure.Gemfile floors it at ~> 5.0 and the
+#   lock's 5.x rides (metanorma-cli 1.19.0's isodoc requires it).
+# - metanorma rode "2.5.4" through 1.17.0 (portfolio directive
+#   materialisation, metanorma#596); the stable wave shipped 2.5.6 with
+#   #596 aboard, and metanorma-cli >= 1.18 floors metanorma
+#   >= 2.5.6.pre.alpha.2 — pinning below that is an uninstallable set.
+PINS = {}
 
 
 def platform_candidates(platform):
