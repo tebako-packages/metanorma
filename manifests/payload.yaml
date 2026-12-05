@@ -256,3 +256,21 @@ checks:
     entry: /bin/suma
     argv: ["--help"]
     expect: { exit: 0 }
+  # The native-core data seam (tebako#1192; materialize_dirs above),
+  # proven on every windows roll: the entrypoint shim's drive-qualified
+  # File.expand_path, the interpreter's probes on that path, then the Rust
+  # core's own std::fs read of the package — the binding directly, so a
+  # dead seam cannot hide behind rhoella's host-copy fallback. The probe
+  # rides the asciidoctor entrypoint's -r (the acceptance exercises the
+  # shipped surface; the shim is the entrypoint's), cwd on the host
+  # scratch. No TEBAKO_VFS_DRIVE (an older driver, or the mapping skipped
+  # for a foreign drive — the host wins) is the agreed degradation: the
+  # probe prints SKIP and passes. A broken link prints FAIL, which the
+  # stdout pattern refuses.
+  rhoella-seam:
+    entry: /bin/asciidoctor
+    argv: ["-r", "{scratch}/rhoella_seam.rb", "-o", "{scratch}/probe.html", "{scratch}/probe.adoc"]
+    fixtures: /__tpkg__/check/rhoella-seam
+    when: [windows]
+    expect: { exit: 0, stdout: "RHOELLA_SEAM_(OK|SKIP)", files: ["probe.html"] }
+    timeout: 300

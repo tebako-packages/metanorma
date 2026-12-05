@@ -789,6 +789,12 @@ echo "embedded manifest: $MAN_EMBED (payload version $PAYLOAD_VERSION, constrain
 # :no-isobib:; invariant 8).
 mkdir -p "$PAYLOAD/__tpkg__/check/html-xml"
 cp "$FEEDSTOCK/fixtures/test-iso.adoc" "$PAYLOAD/__tpkg__/check/html-xml/test-iso.adoc"
+# checks.rhoella-seam (the native-core data seam's acceptance — the
+# materialize_dirs declaration): the probe and the document the
+# asciidoctor entrypoint converts after the probe ran.
+mkdir -p "$PAYLOAD/__tpkg__/check/rhoella-seam"
+cp "$FEEDSTOCK/fixtures/rhoella-seam/rhoella_seam.rb" \
+   "$FEEDSTOCK/fixtures/rhoella-seam/probe.adoc" "$PAYLOAD/__tpkg__/check/rhoella-seam/"
 
 # ------------------------------------------------------------------ image
 step "tfs mkimage (the in-process writer — limnifs, the default format)"
