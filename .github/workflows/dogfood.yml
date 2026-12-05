@@ -118,10 +118,23 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tebako-bin"
           cd "$RUNNER_TEMP/tebako-bin"
           curl -sSfLO "$base/SHA256SUMS"
+          # One verifier for the step, chosen up front: a `sha256sum ||
+          # shasum` fallback re-reads an stdin the first tool consumed.
+          if command -v sha256sum >/dev/null 2>&1; then
+            sums() { sha256sum -c -; }
+          else
+            sums() { shasum -a 256 -c -; }
+          fi
           for tool in tebako tebako-shim; do
-            curl -sSfLO "$base/$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}"
-            grep "$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}" SHA256SUMS | { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; }
-            mv "$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}" "$tool"
+            asset="$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}"
+            curl -sSfLO "$base/$asset"
+            # Exactly the asset's own line: SHA256SUMS also lists each
+            # tool's .cdx.json SBOM sidecar, which this step never
+            # downloads — an unanchored grep pulled it in and failed.
+            line="$(awk -v f="$asset" '$2 == f' SHA256SUMS)"
+            [ -n "$line" ] || { echo "no SHA256SUMS line for $asset"; exit 1; }
+            printf '%s\n' "$line" | sums
+            mv "$asset" "$tool"
             chmod 755 "$tool"
             ln -s "$PWD/$tool" "/usr/local/bin/$tool" 2>/dev/null \
               || sudo ln -s "$PWD/$tool" "/usr/local/bin/$tool"
@@ -387,10 +400,23 @@ jobs:
           base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
           mkdir -p "$RUNNER_TEMP/tebako-bin" && cd "$RUNNER_TEMP/tebako-bin"
           curl -sSfLO "$base/SHA256SUMS"
+          # One verifier for the step, chosen up front: a `sha256sum ||
+          # shasum` fallback re-reads an stdin the first tool consumed.
+          if command -v sha256sum >/dev/null 2>&1; then
+            sums() { sha256sum -c -; }
+          else
+            sums() { shasum -a 256 -c -; }
+          fi
           for tool in tebako tebako-shim; do
-            curl -sSfLO "$base/$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}"
-            grep "$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}" SHA256SUMS | { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; }
-            mv "$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}" "$tool"
+            asset="$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}"
+            curl -sSfLO "$base/$asset"
+            # Exactly the asset's own line: SHA256SUMS also lists each
+            # tool's .cdx.json SBOM sidecar, which this step never
+            # downloads — an unanchored grep pulled it in and failed.
+            line="$(awk -v f="$asset" '$2 == f' SHA256SUMS)"
+            [ -n "$line" ] || { echo "no SHA256SUMS line for $asset"; exit 1; }
+            printf '%s\n' "$line" | sums
+            mv "$asset" "$tool"
             chmod 755 "$tool"
             sudo ln -s "$PWD/$tool" "/usr/local/bin/$tool"
           done
@@ -497,10 +523,23 @@ jobs:
           base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
           mkdir -p "$RUNNER_TEMP/tebako-bin" && cd "$RUNNER_TEMP/tebako-bin"
           curl -sSfLO "$base/SHA256SUMS"
+          # One verifier for the step, chosen up front: a `sha256sum ||
+          # shasum` fallback re-reads an stdin the first tool consumed.
+          if command -v sha256sum >/dev/null 2>&1; then
+            sums() { sha256sum -c -; }
+          else
+            sums() { shasum -a 256 -c -; }
+          fi
           for tool in tebako tebako-shim; do
-            curl -sSfLO "$base/$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}"
-            grep "$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}" SHA256SUMS | { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; }
-            mv "$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}" "$tool"
+            asset="$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}"
+            curl -sSfLO "$base/$asset"
+            # Exactly the asset's own line: SHA256SUMS also lists each
+            # tool's .cdx.json SBOM sidecar, which this step never
+            # downloads — an unanchored grep pulled it in and failed.
+            line="$(awk -v f="$asset" '$2 == f' SHA256SUMS)"
+            [ -n "$line" ] || { echo "no SHA256SUMS line for $asset"; exit 1; }
+            printf '%s\n' "$line" | sums
+            mv "$asset" "$tool"
             chmod 755 "$tool"
             sudo ln -s "$PWD/$tool" "/usr/local/bin/$tool"
           done
