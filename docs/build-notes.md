@@ -982,6 +982,13 @@ Four recipe changes, each forced by the 1.19.0 graph:
   via `Rhoella.calendar_symbols` (the boot smoke alone does not see it;
   the musl legs ran the Ruby reference engine — the precompiled musl
   extension does not load — and compiled fine). Fixed in rhoella#58.
+  **Windows keeps the reference engine** (templates/bin/metanorma): its
+  payload runtime serves the image's VFS to Ruby only, so the Rust core's
+  OS-level reads cannot open a package inside the payload — round 3 (run
+  47508814371) showed the seed resolving and the core answering `cannot
+  read manifest.json from "A:/lib/…/rhoella-cldr-0.2.4/data"` while Ruby
+  read the same path. POSIX runtimes interpose below libc and keep the
+  native engine; an explicit RHOELLA_ENGINE from the host wins.
 - **No resolution overrides remain.** The `liquid` 5.6.0 pin (carried
   through 1.18.9) is uninstallable against 1.19.0 — metanorma-cli itself
   requires `liquid ~> 5.14.0`, and ea 0.6.185 requires `~> 5.14` — and
