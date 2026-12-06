@@ -16,8 +16,18 @@ build:
   system: gemstage         # stage a GEM_HOME closure with a tebako runtime's own ruby
   runtime:
     engine: ruby
-    tebako: "0.17.16"       # runtime release line (image-era; the pinned CLI
+    tebako: "0.17.18"       # runtime release line (image-era; the pinned CLI
                            # refuses pre-era releases by contract, exit 75).
+                           # 0.17.18 is the tebako v2.8.91 link unit's line:
+                           # the windows native-data seam (materialize_dirs,
+                           # payload-manifest schema_minor 19 — tebako#1194;
+                           # spec 03 §2.4a + 22 §4a), so the rhoella native
+                           # core reads the declared rhoella-cldr subtree
+                           # through the VFS drive mapping (manifests/payload.yaml;
+                           # checks.rhoella-seam proves it per press), plus the
+                           # two drift repairs (tebako#1193: ureq 3.6's aws-lc
+                           # default flip, the VS18 clang-cl build). It
+                           # continues the abi-convergence line described next.
                            # 0.17.16 is the abi-convergence line: the factory's
                            # reproducible-build arc (tebako-runtime-ruby
                            # e21ac536) pins ruby's configure --build/--host
