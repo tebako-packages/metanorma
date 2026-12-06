@@ -29,12 +29,19 @@ if RUBY_PLATFORM =~ /mingw|mswin/
     alias_method :__tebako_payload_expand_path, :expand_path
     alias_method :__tebako_payload_realpath, :realpath
 
-    # The VFS drive the driver exported — the letter is a tebako
-    # configuration, never a fixed one ("A", "A:" and "A:/" all read);
-    # nil when an older driver exports nothing.
+    # The VFS drive — a tebako configuration, never a fixed letter. The
+    # driver's export is preferred ("A", "A:" and "A:/" all read); until
+    # tebako#1198 lands, its credential scrub (tebako#737) blanks the
+    # marker mid-boot, so the letter is derived from the runtime's OWN
+    # drive-qualified load paths (the env image mounts at the runtime
+    # root, A:/t — the OS drive mapping is live either way). Cached: the
+    # shim runs on every path call. nil = no VFS drive context.
     def __tebako_payload_vfs_drive
+      return @__tebako_payload_vfs_drive if defined?(@__tebako_payload_vfs_drive)
+
       letter = ENV["TEBAKO_VFS_DRIVE"].to_s[/\A([A-Za-z]):?\/?\z/, 1]
-      letter && "#{letter.upcase}:"
+      letter ||= $LOAD_PATH.join(" ")[%r{\b([A-Za-z]):/}, 1] if RUBY_PLATFORM =~ /mingw|mswin/
+      @__tebako_payload_vfs_drive = letter ? "#{letter.upcase}:" : nil
     end
 
     def __tebako_payload_vfs_lexical(path, base)

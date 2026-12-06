@@ -263,10 +263,11 @@ checks:
   # dead seam cannot hide behind rhoella's host-copy fallback. The probe
   # rides the asciidoctor entrypoint's -r (the acceptance exercises the
   # shipped surface; the shim is the entrypoint's), cwd on the host
-  # scratch. No TEBAKO_VFS_DRIVE (an older driver, or the mapping skipped
-  # for a foreign drive — the host wins) is the agreed degradation: the
-  # probe prints SKIP and passes. A broken link prints FAIL, which the
-  # stdout pattern refuses.
+  # scratch. No VFS drive context at all — no marker and no drive-qualified
+  # runtime load path (POSIX, an older driver, or the mapping skipped for a
+  # foreign drive — the host wins) — is the agreed degradation: the probe
+  # prints SKIP and passes. A broken link prints FAIL, which the stdout
+  # pattern refuses.
   rhoella-seam:
     entry: /bin/asciidoctor
     argv: ["-r", "{scratch}/rhoella_seam.rb", "-o", "{scratch}/probe.html", "{scratch}/probe.adoc"]

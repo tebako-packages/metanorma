@@ -16,17 +16,22 @@ build:
   system: gemstage         # stage a GEM_HOME closure with a tebako runtime's own ruby
   runtime:
     engine: ruby
-    tebako: "0.17.18"       # runtime release line (image-era; the pinned CLI
+    tebako: "0.17.19"       # runtime release line (image-era; the pinned CLI
                            # refuses pre-era releases by contract, exit 75).
-                           # 0.17.18 is the tebako v2.8.91 link unit's line:
+                           # 0.17.19 is the tebako v2.8.92 link unit's line:
                            # the windows native-data seam (materialize_dirs,
                            # payload-manifest schema_minor 19 — tebako#1194;
-                           # spec 03 §2.4a + 22 §4a), so the rhoella native
-                           # core reads the declared rhoella-cldr subtree
-                           # through the VFS drive mapping (manifests/payload.yaml;
-                           # checks.rhoella-seam proves it per press), plus the
-                           # two drift repairs (tebako#1193: ureq 3.6's aws-lc
-                           # default flip, the VS18 clang-cl build). It
+                           # spec 03 §2.4a + 22 §4a) with the two fixes that
+                           # let it serve at press time (tebako#1198: the
+                           # credential scrub keeps the drive markers, and
+                           # the mapping's raw target is spelled \??\ — on
+                           # 0.17.18 its doubled backslashes answered
+                           # ERROR_INVALID_NAME to every native open through
+                           # the drive), so the rhoella native core reads the
+                           # declared rhoella-cldr subtree through the VFS
+                           # drive mapping (manifests/payload.yaml;
+                           # checks.rhoella-seam proves it per press). It also
+                           # carries v2.8.91's drift repairs (tebako#1193) and
                            # continues the abi-convergence line described next.
                            # 0.17.16 is the abi-convergence line: the factory's
                            # reproducible-build arc (tebako-runtime-ruby
