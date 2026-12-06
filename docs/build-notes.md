@@ -1023,3 +1023,34 @@ byte-identical across lines (verified by cmp), every row sha256-verified
 against rubygems `/info` at generation; the windows closure swaps in
 thirteen precompiled natives by name (rhoella's `-x64-mingw-ucrt` among
 them).
+
+## 13. The 1.19.1 roll (2026-12-06)
+
+Payload bump metanorma-cli 1.19.0 → **1.19.1** on both ruby lines — a hand
+roll with no recipe change: the 1.19.1 graph resolves against the §12
+template as it stands (rouge `~> 5.0`, no pins, the same
+`PRECOMPILED_NATIVES`). The roll exists for one gem. metanorma-cli 1.19.1
+drops its transitive `liquid` declaration (metanorma/metanorma-cli#543),
+and its fresh resolution carries **metanorma-taste 1.1.35**, which holds
+the CIE taste that the mn-samples repositories compile with; the 1.19.0
+closure carries 1.1.34 (metanorma/metanorma-cli#546).
+
+What moved against the 1.19.0 closure (x86_64-linux-gnu; the other
+triplets move the same way): ea 0.6.186 → 0.6.189, gb-agencies 0.0.8 →
+0.0.9, isodoc 3.7.43 → 3.7.44, isodoc-i18n 1.5.6 → 1.5.7, leptris
+1.9.460.0 → 1.9.462.0, lutaml-model 0.8.205 → 0.8.206, metanorma-cc
+2.9.6 → 2.9.7, metanorma-cli 1.19.0 → 1.19.1, metanorma-iso 3.5.50 →
+3.5.51, metanorma-itu 2.9.11 → 2.9.13, metanorma-jis 1.2.10 → 1.2.11,
+metanorma-plugin-lutaml 0.7.100 → 0.7.101, metanorma-standoc 3.5.45 →
+3.5.48, metanorma-taste 1.1.34 → 1.1.35, metanorma-un 0.12.27 → 0.12.28,
+mn2pdf 2.80 → 2.81, moxml 0.6.36 → 0.6.37, pubid 2.0.62 → 2.0.64. Every
+move is a patch or a pre-1.0 minor; no native joins the set.
+
+Closures: fourteen files, 238 gems per line per triplet
+(`closure/1.19.1[-ruby3.3]-{…}.txt`, the seven triplets of §12),
+byte-identical across the ruby lines (verified by cmp on all seven),
+every row sha256-verified against rubygems `/info` at generation; the
+windows closure swaps in thirteen precompiled natives by name, as at
+1.19.0. The lock is `bundle lock --print` on the rendered
+`tools/closure.Gemfile` (ruby 4.0.7, bundler 4.1.1, 379 locked specs);
+`tools/gen_closure` exits 0 for all seven platforms.
