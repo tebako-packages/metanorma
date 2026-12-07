@@ -1615,6 +1615,35 @@ jobs:
             esac
           done
 
+      # The release's aggregate SHA256SUMS (the vuln-scan published lane's
+      # verification anchor: "the SBOMs ride SHA256SUMS rows" — the
+      # 1.19.1-4 scan warned 'ships SBOMs but no SHA256SUMS — scanning
+      # unverified bytes'). Deterministic: files sorted, one row per
+      # staged asset; the staged spawned-runtime mirror is excluded
+      # exactly like the attestation globs below (those bytes ship on the
+      # java/python factories' own releases, never this one). Names are
+      # the asset basenames — the per-triplet dirs' names already carry
+      # the triplet. Sticky skip-if-current, never a blanket --clobber.
+      - name: Publish the release SHA256SUMS
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          : > SHA256SUMS
+          while IFS= read -r f; do
+            printf '%s  %s\n' "$(shasum -a 256 "$f" | awk '{print $1}')" "$(basename "$f")" >> SHA256SUMS
+          done < <(find out -type f ! -path 'out/publish-mirror/*' | sort)
+          [ -s SHA256SUMS ] || { echo "::error::SHA256SUMS: nothing staged under out/ — the publish's staged set is empty"; exit 1; }
+          want="$(shasum -a 256 SHA256SUMS | cut -d' ' -f1)"
+          have="$(gh api "repos/tebako-packages/metanorma/releases/tags/${{ github.ref_name }}" \
+            --jq '.assets[] | select(.name == "SHA256SUMS") | .digest' | sed 's/^sha256://')"
+          if [ "$have" = "$want" ]; then
+            echo "SHA256SUMS is already current on the release — skipping"
+          else
+            gh release upload "${{ github.ref_name }}" SHA256SUMS --clobber
+          fi
+
       # SLSA L3 provenance over the exact bytes this tag ships — the
       # seven per-line payload images (the tebako publish uploads above)
       # plus the closure inventories. The per-triplet-line dir globs
