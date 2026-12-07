@@ -22,5 +22,13 @@ gem "lutaml-xsd"
 # manual native pass (docs/build-notes.md § resolution policy).
 gem "rouge", "~> 5.0"
 
+# metanorma 2.5.39+ guards its font request on
+# Fontist::Manifest::FONT_OPTIONS, which fontist introduced in 3.0.29.
+# Without the floor the resolver holds the old line (3.0.11) and the boot
+# dies on the uninitialized constant (packed-metanorma press run
+# 47794407483, aarch64-linux-gnu, 2026-12-07). The floor, not a metanorma
+# downgrade: the consumer needs the newer API.
+gem "fontist", ">= 3.0.29"
+
 gem "ukiryu"   # inactive-but-declared; its git ~> 3.0 pin is also WHY the
                # published 3.3 closure ships git 3.1.1 — parity, not drift
