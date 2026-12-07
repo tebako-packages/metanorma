@@ -1702,9 +1702,24 @@ jobs:
     needs: [release, ping-registry]
     runs-on: ubuntu-24.04
     steps:
+      # A repository_dispatch needs a token that can see the TARGET. The org
+      # PAT cannot reach metanorma/packed-metanorma (404 on every tag
+      # publish — 1.19.0-1, 1.19.1-1, 1.19.1-2), so the ping mints the fleet
+      # App token scoped to that one repository, the same App the release
+      # job checks out with. Prerequisite: the App installed on
+      # metanorma/packed-metanorma with contents: write (an owner-side
+      # installation) — until then the mint fails by name.
+      - name: Mint the fleet token for packed-metanorma
+        id: fleet
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.TEBAKO_CI_APP_ID }}
+          private-key: ${{ secrets.TEBAKO_CI_APP_PRIVATE_KEY }}
+          owner: metanorma
+          repositories: packed-metanorma
       - name: poke packed-metanorma's prepare
         env:
-          GH_TOKEN: ${{ secrets.TEBAKO_CI_PAT_TOKEN }}
+          GH_TOKEN: ${{ steps.fleet.outputs.token }}
         run: |
           set -euo pipefail
           # The tag is <default-line version>-<serial>; the payload is the
