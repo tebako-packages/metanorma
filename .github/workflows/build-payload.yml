@@ -1716,7 +1716,7 @@ jobs:
           app-id: ${{ vars.TEBAKO_CI_APP_ID }}
           private-key: ${{ secrets.TEBAKO_CI_APP_PRIVATE_KEY }}
           owner: metanorma
-          repositories: [packed-metanorma]
+          repositories: packed-metanorma
       - name: poke packed-metanorma's prepare
         env:
           GH_TOKEN: ${{ steps.fleet.outputs.token }}
