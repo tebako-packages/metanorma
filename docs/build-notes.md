@@ -982,16 +982,20 @@ Four recipe changes, each forced by the 1.19.0 graph:
   via `Rhoella.calendar_symbols` (the boot smoke alone does not see it;
   the musl legs ran the Ruby reference engine — the precompiled musl
   extension does not load — and compiled fine). Fixed in rhoella#58.
-  **Windows uses rhoella's materialization workaround.** Its payload
-  runtime serves the image's VFS to Ruby only (round 3, run 47508814371:
-  the seed resolved and the core answered `cannot read manifest.json
-  from "A:/lib/…/rhoella-cldr-0.2.4/data"` while Ruby read the same
-  path). rhoella 0.3.3 carries a **TEMPORARY** workaround (rhoella#70,
-  to be reverted when tamatebako/tebako#1192 lands): on windows, when
-  the core cannot read a package the Ruby reference resolved, the
-  binding copies the package into a host temp dir with Ruby IO and
-  retries the call once. No entrypoint engine default is needed; the
-  closure carries rhoella ≥ 0.3.3.
+  **Windows used rhoella's materialization workaround at this roll.**
+  Its payload runtime served the image's VFS to Ruby only (round 3,
+  run 47508814371: the seed resolved and the core answered `cannot
+  read manifest.json from "A:/lib/…/rhoella-cldr-0.2.4/data"` while
+  Ruby read the same path), filed upstream as tamatebako/tebako#1192.
+  rhoella 0.3.3 carried the workaround (rhoella#70): on windows, when
+  the core could not read a package the Ruby reference had resolved,
+  the binding copied the package into a host temp dir with Ruby IO and
+  retried the call once. No entrypoint engine default was needed; the
+  closure carries rhoella ≥ 0.3.3. **Superseded:** the runtime's
+  native-data seam landed (tebako v2.8.91/v2.8.92) and this feedstock
+  adopted it — `materialize_dirs` and the `rhoella-seam` check
+  (PR #199), runtime 0.17.19 (#206), the drive derivation in the shims
+  (#207); rhoella 0.3.4 drops the fallback (rhoella#76). See §14.
 - **No resolution overrides remain.** The `liquid` 5.6.0 pin (carried
   through 1.18.9) is uninstallable against 1.19.0 — metanorma-cli itself
   requires `liquid ~> 5.14.0`, and ea 0.6.185 requires `~> 5.14` — and
@@ -1054,3 +1058,101 @@ windows closure swaps in thirteen precompiled natives by name, as at
 1.19.0. The lock is `bundle lock --print` on the rendered
 `tools/closure.Gemfile` (ruby 4.0.7, bundler 4.1.1, 379 locked specs);
 `tools/gen_closure` exits 0 for all seven platforms.
+
+The 1.19.1 closure is also the first with the manifest's
+`materialize_dirs` (PR #199), and the published `1.19.1-2` is the
+first tag proven on the windows native-data seam: both windows legs
+print `RHOELLA_SEAM_OK` from `checks.rhoella-seam`. The closure
+carries rhoella 0.3.3, whose host-copy fallback then lies unused; the
+next roll resolves 0.3.4 (§14).
+
+## 14. Native reads of in-image files on Windows (the tebako#1192 class)
+
+On Windows the packed runtime serves the image's filesystem to Ruby's
+IO only. A native library that opens a path reaches the host instead,
+so a file inside the image does not exist for it; on POSIX the
+interposition sits below libc and the same call succeeds — which is
+why a unix leg compiles while a windows leg dies on the same gem.
+tamatebako/tebako#1192 is the runtime defect.
+
+### 14.1 The seam in this feedstock (proven on `1.19.1-2`)
+
+The runtime's fix is a native-data seam, delivered by tebako
+v2.8.91/v2.8.92 (ruby runtime 0.17.18/0.17.19). The manifest declares
+an in-image subtree under `materialize_dirs` (payload-manifest
+schema_minor 19, tebako#1194); the driver extracts the subtree beside
+the image, mirrors it under the exec cache, maps the VFS drive letter
+onto the mirror, and exports `TEBAKO_MATERIALIZED_MIRROR` and
+`TEBAKO_VFS_DRIVE`. This feedstock consumes it in four places:
+
+- `manifests/payload.yaml` declares
+  `/lib/ruby/gems/@@RUBY_API@@/gems/rhoella-cldr-@@RHOELLA_CLDR_VER@@/data`
+  under `materialize_dirs`; `tools/build` fills both placeholders from
+  the staged closure.
+- The entrypoint shims spell a rooted path on the VFS drive when a
+  drive context exists, observed through the shim itself (PR #199), and
+  derive the drive from the runtime's own load paths when the driver's
+  marker is scrubbed mid-boot (PR #207, tebako#1198).
+- `checks.rhoella-seam` (windows only) requires
+  `fixtures/rhoella-seam/rhoella_seam.rb` through the asciidoctor
+  entrypoint and lets the Rust core verify the package from the
+  drive-qualified path itself — the binding called directly, so a dead
+  seam cannot hide behind a Ruby-side fallback. The last line printed
+  is `RHOELLA_SEAM_OK`, `RHOELLA_SEAM_SKIP` (no drive context — the
+  agreed degradation, POSIX included) or `RHOELLA_SEAM_FAIL`; the
+  check admits the first two.
+- `Tebakofile` pins runtime 0.17.19, the line that carries the seam.
+
+Both windows legs of `1.19.1-2` printed the verdict (2026-12-06):
+
+```
+RHOELLA_SEAM_OK drive=A: release=49.0.0 dir=A:/lib/ruby/gems/4.0.0/gems/rhoella-cldr-0.2.4/data
+check rhoella-seam PASS
+RHOELLA_SEAM_OK drive=A: release=49.0.0 dir=A:/lib/ruby/gems/3.3.0/gems/rhoella-cldr-0.2.4/data
+check rhoella-seam PASS
+```
+
+rhoella's host-copy fallback is retired in 0.3.4 (rhoella#76). The
+1.19.1 closure carries 0.3.3; the next roll resolves 0.3.4. From
+there nothing stands behind a SKIP: by the code, a boot on a driver
+without the seam fails at the first calendar lookup — not observed
+yet, so watch the first roll that carries 0.3.4. Tier 3 of the
+runtime fix (an `NtCreateFile` self-hook that jails native code as it
+jails Ruby) is still planned upstream; until it lands, an in-image
+path that native code must open is declared here.
+
+### 14.2 The audit of 1.19.1: which native opens an in-image path?
+
+Method: inside the published `metanorma/metanorma:1.19.1` image — the
+same stack, with ea and metanorma-plugin-lutaml a few patches ahead of
+the closure; every native quoted below sits at the closure's version —
+enumerate the twenty natives of the windows closure (thirteen
+precompiled, `PRECOMPILED_NATIVES` in `tools/gen_closure`; seven from
+the manual table of §7). For each: the data files its gem ships, the
+entry points that take a filename, and every caller of those entry
+points in the payload's gems, with the kind of argument it passes.
+
+| Native | Entry point taking a path | Caller in the payload, and its argument | Verdict |
+| --- | --- | --- | --- |
+| rhoella | the Rust core's own read of the package directory | the binding seeds the installed `rhoella-cldr` data directory — inside the image | **declared on the seam** (§14.1) |
+| leptris | `Leptris::XML::RelaxNG.parse_file` (native open) | standoc `Validate::Schema#compiled_schema_rng` — the flavour's `.rng` sits inside the image | **staged by its caller**: standoc copies the schema and its `<include>` closure into a host temp dir with Ruby IO and compiles from there (metanorma-standoc#1416) |
+| leptris | `Document`, `XSLT`, `Pull`, `SAX` `parse_file` (native open) | no caller in the payload hands one a path; documents arrive as content (`Leptris::XML.parse(File.read(…))`) | none inside the image |
+| nokogiri | `Nokogiri::XML(path)`, `XML::Reader.new(path)`, `XML::Schema.new(path)` | the payload's sites pass content (`Nokogiri::XML(File.read(file, …))`; the boilerplate converter passes template output; moxml compiles an XSD from a string) | none inside the image |
+| sqlite3 | `SQLite3::Database.new(path)` | relaton's index cache, lutaml-store, the http-cookie jar, ea's QEA database — cache dirs and user files | none inside the image |
+| expressir | `Expressir::Express::Parser.from_file` | lutaml, plugin-lutaml and ea hand it the user's EXPRESS files | none inside the image |
+| psych, yeptris, parsanol, fontisan, emf | none: each loader reads with Ruby IO first (`File.read`, `File.open`, `Zlib::GzipReader`) and parses what it read | gem-shipped yaml and font data | served to Ruby by the VFS |
+| sass-embedded, google-protobuf, websocket-driver, strscan, brotli, ox, oga, ruby-ll, ffi, libpng | none: each is fed bytes or in-memory content — sass-embedded over its JSON-RPC pipe, the rest through their extension or FFI calls (`add_serialized_file` takes bytes, `descriptor_from_file_def` a descriptor, not a filename) | — | none |
+
+The gem-shipped data files split the same way: the mime-types cache
+and the `unicode-*` indexes are read with `File.open`, and the XSD
+packs (sts, uniword, ogc-gml, mml, …) ship schemas that no site in the
+stack hands to a native open.
+
+Conclusion: two in-image paths reach native code today — rhoella's
+package, declared on the seam, and the RelaxNG schema, staged by its
+caller — so no new `materialize_dirs` entry is needed. The rule for a
+new native gem: if its code opens a filename, either the caller stages
+the file onto the host with Ruby IO, or its directory is declared
+under `materialize_dirs`. Only a windows leg proves which, so a native
+that reads gem-shipped data gets a press-time check there, as
+`rhoella-seam` has.
