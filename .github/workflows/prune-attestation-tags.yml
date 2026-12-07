@@ -1,0 +1,72 @@
+name: prune-attestation-tags
+
+# Operational half of #220: a publish that fails part-way leaves the
+# registry holding the attestation tags (.asc) of the layers its first
+# attempt pushed, and the re-run is refused on them (OciTagConflict) —
+# the builds are reproducible, so the same layer digests come back and
+# the stale tags are in the way. This removes those attestation-only
+# package versions so the publish can be re-run on the same tag.
+#
+# Scope, deliberately narrow: only versions whose every tag matches
+# sha256-<64 hex>.asc (an attestation manifest, never a layer or a
+# release tag), created at or after the moment the failed publish
+# started. Nothing else in the package is touched. Dry-run first: the
+# default prints the list and deletes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'ISO timestamp — only attestation versions created at or after this moment are listed (when the failed publish started)'
+        required: true
+      delete:
+        description: 'Delete the listed versions (false = list only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  prune:
+    name: List and remove the stale attestation tags
+    runs-on: ubuntu-latest
+    steps:
+      - name: List and remove
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SINCE: ${{ inputs.since }}
+          DELETE: ${{ inputs.delete }}
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp "/orgs/tebako-packages/packages/container/metanorma/versions?per_page=100" \
+            > versions.json
+          python3 - <<'PY' > targets.tsv
+          import json, os, re
+          since = os.environ["SINCE"]
+          pages = json.load(open("versions.json"))
+          seen = set()
+          for page in pages:
+            for v in page:
+              tags = v.get("tags") or []
+              if not tags or not all(re.fullmatch(r"sha256-[0-9a-f]{64}\.asc", t) for t in tags):
+                continue
+              if v["created_at"] < since or v["id"] in seen:
+                continue
+              seen.add(v["id"])
+              print(f'{v["id"]}\t{v["created_at"]}\t{",".join(tags)}')
+          PY
+          echo "--- attestation-only versions created at or after $SINCE ---"
+          cat targets.tsv
+          count="$(wc -l < targets.tsv | tr -d ' ')"
+          echo "count: $count"
+          if [ "$DELETE" != "true" ]; then
+            echo "dry run: nothing deleted (set delete=true to remove them)"
+            exit 0
+          fi
+          while IFS=$'\t' read -r id created _tags; do
+            [ -n "$id" ] || continue
+            gh api --method DELETE "/orgs/tebako-packages/packages/container/metanorma/versions/$id"
+            echo "deleted $id ($created)"
+          done < targets.tsv
+          echo "deleted $count attestation-only version(s)"
