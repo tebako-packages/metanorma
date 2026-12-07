@@ -1156,3 +1156,44 @@ the file onto the host with Ruby IO, or its directory is declared
 under `materialize_dirs`. Only a windows leg proves which, so a native
 that reads gem-shipped data gets a press-time check there, as
 `rhoella-seam` has.
+
+## 15. The 1.19.2 roll: the XML data binding and the fontist line (2026-12-07)
+
+Payload bump metanorma-cli 1.19.1 → **1.19.2**, carrying the fixes a
+downstream catalogue needed (iho-ohi/S-102-Product-Specification#214)
+and the fontist line the owner ruled in:
+
+- **metanorma-plugin-lutaml 0.7.105 → 0.7.108** — the `lutaml_data` XSD
+  binding: file extensions match without case (0.7.105); a union whose
+  members are all text binds its value as text, and the open-content
+  refusal is scoped to what the root reaches (0.7.106); a substitution
+  group is materialized into an explicit choice of its members
+  (0.7.107); the model is bound under its class name as well as its
+  root element's name, the key the first binding used (0.7.108). The
+  S-100FC catalogue binds end to end, and the fork's own generate
+  workflow builds the whole S-102 site on this stack (its PR 30, run
+  47827167843).
+- **metanorma 2.5.41 → 2.5.42** — the fontist floor `~> 3.0,
+  >= 3.0.29` (metanorma#824/#825: 2.5.39+ reads
+  `Fontist::Manifest::FONT_OPTIONS`, introduced in 3.0.29) and a weights
+  declaration narrowed by the cuts the locate response carries
+  (fontist#597's contract), which is what makes a fresh install under
+  3.0.47 resolve Fira Code Regular at 400 — `Font.weights_for` reports
+  that file at 600 (fontist/fontist#605).
+- **fontist `~> 3.0.47`, explicit.** #215's interim floor had already
+  resolved 3.0.47 — by silently downgrading ukiryu to 0.1.1, the one
+  version whose graph admits git 6.0.0. The ukiryu root and its
+  `active: false` manifest command leave the payload with the owner's
+  ruling instead: nothing ran it, and its only graph effect was pinning
+  git to the 3.x line. git 6.0.0, octokit 10.0.0 and moxml 0.6.42 ride
+  openly as fontist's own requirements.
+
+Against the last 1.19.1 closure (#215's refresh): metanorma-cli 1.19.2,
+metanorma 2.5.42, metanorma-plugin-lutaml 0.7.108, ceradoc 3.0.6 →
+3.0.7, leptris 1.9.464.0 → 1.9.465.0, xmi 0.7.12 → 0.7.13; ukiryu and
+json-schema (its dependency) are gone. 235 rows per line per triplet,
+fourteen files (`closure/1.19.2[-ruby3.3]-{…}.txt`), byte-identical
+across the ruby lines (cmp on all seven), every row sha256-verified
+against rubygems `/info` at generation; the lock is `bundle lock
+--print` on the rendered `tools/closure.Gemfile` (ruby 4.0.7, bundler
+4.1.1).
