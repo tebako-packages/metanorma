@@ -2186,76 +2186,76 @@ payloads:
     platforms:
       aarch64-macos:
         artifact: metanorma-1.19.1-macos-arm64.tfs
-        sha256: 185784c92a90e12ce0df9c0c3ef4c84b03f3f6c59d7c29ed44efb32ab9672807
+        sha256: bc1230ab18005dc731ce02d20b49a7d01148806ae47db3fc97f77aa8e9f60a2a
         sbom:
           artifact: metanorma-1.19.1-macos-arm64.cdx.json
-          sha256: 839427545f0351b196f1281022e2df29f923f0651e6e696c76cf63f0757d54c1
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-1-aarch64-macos
+          sha256: 78d61aa233f1f0a42dcc2413cd138b76390d0b38aa0272a3b09ba253f84e1197
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-3-aarch64-macos
         blksum:
           filename: metanorma-1.19.1-macos-arm64.tfs.blksum.json
-          sha256: d34895cb92f53114c3194be5c5779b40de7e6168e849f800f12a5c73471cba96
+          sha256: 6b076ceda81eedfcd4cf73c17fb08f77524be8d10a63d8dbe7f287ef27312d91
       x86_64-macos:
         artifact: metanorma-1.19.1-macos-x86_64.tfs
-        sha256: 963095b507bbf7dd18f1262312f1f6f4df9095626bd8811b5485657c66cc6888
+        sha256: 747e119559c448184d451a653f6af9d29cd571b11b8c309cf825e80949e8df8a
         sbom:
           artifact: metanorma-1.19.1-macos-x86_64.cdx.json
-          sha256: 988f03aacd1c79555f5356c464777325f32fbd5d9de97f8e0b07e180431dd156
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-1-x86_64-macos
+          sha256: 9615e5bf9ab6ea052a64b66486b10610f7f8ee9433e0c8b3898653970ded761d
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-3-x86_64-macos
         blksum:
           filename: metanorma-1.19.1-macos-x86_64.tfs.blksum.json
-          sha256: c60f69abe961710e80346df79d481cf9334c52456197db2d9a89b379a4420be4
+          sha256: 01fc860bef9ff21d283e7c068ef6ba66739f75578dd8042a95da449ecaa7c65c
       x86_64-linux-gnu:
         artifact: metanorma-1.19.1-linux-gnu-x86_64.tfs
-        sha256: 5e2d7c766f72020db63e1e68d2a3e956f21dfde5d0195b04fdbea0f01b7cf029
+        sha256: 249cd396311ec4846c4aed368b91648eb9663eef01671f3a08c0103642736a9d
         sbom:
           artifact: metanorma-1.19.1-linux-gnu-x86_64.cdx.json
-          sha256: 3ebdccef7c6dae99cbab76177aa3b4a1a7a4104f4c08459b93ef3c4bee2f07ab
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-1-x86_64-linux-gnu
+          sha256: a66196c5b4e0294d64253a0302b400bf28922c6ba9639d892ef9d6680fa8997f
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-3-x86_64-linux-gnu
         blksum:
           filename: metanorma-1.19.1-linux-gnu-x86_64.tfs.blksum.json
-          sha256: 4fe173f29c60c87f24c452e7a37541ca8b6432a344a4c487c7523d8d84dc1aef
+          sha256: c84fca408bdb2c537acaa91d2d353d7632e2a83cb7968b1624b136ea24a84746
       aarch64-linux-gnu:
         artifact: metanorma-1.19.1-linux-gnu-arm64.tfs
-        sha256: 3186c1748367c97e9b22aa79191085559b2c18b9851dd98a5fafe09db7c7ebbb
+        sha256: 52b7f5d02533c4fb59c1b99326533fda592f0d32c10afcb4a53427c622721b83
         sbom:
           artifact: metanorma-1.19.1-linux-gnu-arm64.cdx.json
-          sha256: e18cbedd652da9a4a100a2bb3db0bb66fda5b641f83a2a6607d353aa8e505eb9
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-1-aarch64-linux-gnu
+          sha256: dc6dac9465f56616cb18b14de1b45f3d7213962aa2279545bdffb011f0400d1e
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-3-aarch64-linux-gnu
         blksum:
           filename: metanorma-1.19.1-linux-gnu-arm64.tfs.blksum.json
-          sha256: d2e45f4648a04652f4d577ed53365a946d9ff4d882cd4611000fc8156d160d8b
+          sha256: 80f9ac0bbf0e99b03943fce51795c7ebea6695c6e668248aee048bc76df08f0d
       x86_64-linux-musl:
         artifact: metanorma-1.19.1-linux-musl-x86_64.tfs
-        sha256: c915b129d0e92d3197beefb5ec46bab6636a319ebbc31630893759e2c4d5359d
+        sha256: d8c206f7b25b182d2915f1d3b948d47d15358ec667bbcbc99724bbaff5082d1d
         sbom:
           artifact: metanorma-1.19.1-linux-musl-x86_64.cdx.json
-          sha256: d12998b99b04c59e980e65ba609f650a049814bbe0df05b091273b6aa799f488
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-1-x86_64-linux-musl
+          sha256: d1eecdb9956063e32174a197bdc989d0c08d23a4eade3d8a99ab39d41ae1b2c4
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-3-x86_64-linux-musl
         blksum:
           filename: metanorma-1.19.1-linux-musl-x86_64.tfs.blksum.json
-          sha256: ae735b1f18b91c95a20ef9d31ea7ef50e28bc772050b987c3cafc7ce37d89d13
+          sha256: 6ea9e619e99e45b19c3100edfc8379640e025d1ed333b729a802220c13e1d7b6
       aarch64-linux-musl:
         artifact: metanorma-1.19.1-linux-musl-arm64.tfs
-        sha256: ceeb055820311455410012043c3df83988c1a7349b979244e4df0b22dd7a2099
+        sha256: 2146aae09664859de0c6d3f758bf600562f7c6c05c8527eafeb3bbbc7b720fc3
         sbom:
           artifact: metanorma-1.19.1-linux-musl-arm64.cdx.json
-          sha256: b6900fd593c3155edfe73bbab1ac6d7da8504e5f7b4c577906390fac327398b3
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-1-aarch64-linux-musl
+          sha256: 9735783034b11b5af7da01221ab75f1d02ff9cecdf4734f39aa09fcbe06151c8
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-3-aarch64-linux-musl
         blksum:
           filename: metanorma-1.19.1-linux-musl-arm64.tfs.blksum.json
-          sha256: 24cd3e0a546bae3ee08e095227fe934da9b3918314f86ba264f55cacf6bf980d
+          sha256: 1145b3c2d78198faa2e92a488f91fc3618a55f861cf0730fe434bb6c301b9fa6
       x86_64-windows-ucrt:
         artifact: metanorma-1.19.1-windows-ucrt64.tfs
-        sha256: 0a185bbaee2dfcf9e25fa7b966abe9350001d57af7fc465642d6843f90b7c63f
+        sha256: 511acc6c38293bf10575b418a6ca27e4a5c7e3bfe9ee3c4d2ce0d02e003c1797
         sbom:
           artifact: metanorma-1.19.1-windows-ucrt64.cdx.json
-          sha256: d60824ff884aef8c991035117431ed21b5577b23760a89a1abd47c9950da93de
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-1-x86_64-windows-ucrt
+          sha256: 9f755c5087215a3c06a93ca7a4b381cb6e833801866a1e239ead2244522efadd
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-3-x86_64-windows-ucrt
         blksum:
           filename: metanorma-1.19.1-windows-ucrt64.tfs.blksum.json
-          sha256: 4d80537089b3b4e43bed8fd998bfe8e2fdd6c0e87acc81e2fa7f3e091fca1f53
+          sha256: a6cf31a21053dc4f8805efaa63979e12c9243ae29cb137e1bd50d51d1ec7c4e9
     release:
-      ref: tfs:github:tebako-packages/metanorma:1.19.1-1
+      ref: tfs:github:tebako-packages/metanorma:1.19.1-3
     signature:
       keyid: efc3c250f7862a48
       asc: metanorma-1.19.1-macos-arm64.tfs.asc
@@ -2319,76 +2319,76 @@ payloads:
     platforms:
       aarch64-macos:
         artifact: metanorma-1.19.1-ruby3.3-macos-arm64.tfs
-        sha256: 9e8a85f128a2943dfdb651bda293b9b820837a42fee0b136b928e763447e5f32
+        sha256: c25b2cf73e7c29a026cac6c63c8d36e3527fedfe91faf9282765729391b00bee
         sbom:
           artifact: metanorma-1.19.1-ruby3.3-macos-arm64.cdx.json
-          sha256: 48a924ba7e5ab2cde07cfac1c98f97f71564ae0d90a1aba36aaafa2375a01947
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-aarch64-macos
+          sha256: 29837649d04912c9e6d742092ddedf69d6a927c66d8cfc0171999bd1b389be0b
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-3-aarch64-macos
         blksum:
           filename: metanorma-1.19.1-ruby3.3-macos-arm64.tfs.blksum.json
-          sha256: 93368acd1c2ba131db3cb58420248db5bd464ede6323a712c58f2848407287c6
+          sha256: 32a81349ced0a59edaa6bf1508e92575a23221e1b95d3fe79039f783ef34b519
       x86_64-macos:
         artifact: metanorma-1.19.1-ruby3.3-macos-x86_64.tfs
-        sha256: fb336086bc2521879ff2c59b4343f0e718ddc5c0efd72bc6365b5afbc908ded2
+        sha256: 2500ea7ebc989f6b3ca1773d4306121ef3f6c611c0532241dfabb6b2cdd610f6
         sbom:
           artifact: metanorma-1.19.1-ruby3.3-macos-x86_64.cdx.json
-          sha256: ae72e23ca6216b5c9af3718dc004578cebd79aa931b8bd1c838c1511df49d0db
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-x86_64-macos
+          sha256: f37b8bd7e3a79963cb6f66c63aa054096e6902e92f19dd5b1b5a36ef88b11512
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-3-x86_64-macos
         blksum:
           filename: metanorma-1.19.1-ruby3.3-macos-x86_64.tfs.blksum.json
-          sha256: 0edc97ae4589eb8def5f259ed217de232a67b32942dc2ff2b72fb9691bd9574c
+          sha256: '069677642b46a674efd73cdab34d2564becee61d9b6165c119944c5b4680ed83'
       x86_64-linux-gnu:
         artifact: metanorma-1.19.1-ruby3.3-linux-gnu-x86_64.tfs
-        sha256: 60220cd63505b32f660c852ac1f0b47fdfdd26e80757a91096925e2d9fe4133c
+        sha256: 88fe7dad7024e5071dbd458d188d84b2cfca49e885e20d510a0ead18cf367366
         sbom:
           artifact: metanorma-1.19.1-ruby3.3-linux-gnu-x86_64.cdx.json
-          sha256: 948753641daad31387cc388b5b2e04831645fa706ab438aaf2e50bc4362ac628
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-x86_64-linux-gnu
+          sha256: 89b851fbced727b4d2180ec88d8a0f1c8247d663cacc41e3ced249ea6ea302c9
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-3-x86_64-linux-gnu
         blksum:
           filename: metanorma-1.19.1-ruby3.3-linux-gnu-x86_64.tfs.blksum.json
-          sha256: e83ae01f1d04c3401c3f200c59e0c3939cdd82e3f258f331d4f779ad6f6b07e5
+          sha256: 91a9c4fb4c62a1332262c3413471112e89b5f27a56edddc266f96054177adcb6
       aarch64-linux-gnu:
         artifact: metanorma-1.19.1-ruby3.3-linux-gnu-arm64.tfs
-        sha256: e9877fbecfac27b96de9922e330df22460ef578d8c494514014d086a544f4650
+        sha256: 61b230e5b4b3d8c8e4d5d71aab27d04109f23600fd315270bb221014f6df0a40
         sbom:
           artifact: metanorma-1.19.1-ruby3.3-linux-gnu-arm64.cdx.json
-          sha256: b0780550949a4ea00e3606a1e67936b8971659571f4862ab1a005c0e9d9b4bf0
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-aarch64-linux-gnu
+          sha256: f67e846fae197aa2515916fa249d9b773c6bff0c1a068e229f6a99dad0d4f7b6
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-3-aarch64-linux-gnu
         blksum:
           filename: metanorma-1.19.1-ruby3.3-linux-gnu-arm64.tfs.blksum.json
-          sha256: f67510cbb07b8afaa54bbb40f81e2ac3d3b68fc86785875afa1b67d153c62e1b
+          sha256: e56612f3bda9ba31e760520b349a7c81ade4df5b8786c9fa477404e3b6fabdec
       x86_64-linux-musl:
         artifact: metanorma-1.19.1-ruby3.3-linux-musl-x86_64.tfs
-        sha256: 98955f5b6fa4051b138f2e7a1a4ada8020f33ebe4d401b8b6144edd3ec4b6b92
+        sha256: 389f4c6b9d117c69a400708df6ad87c4fa8a0ab675ac2f5b4c60ff2e230145ca
         sbom:
           artifact: metanorma-1.19.1-ruby3.3-linux-musl-x86_64.cdx.json
-          sha256: 4b50b1443926c9811b8469a3326284495f44299b3c9743e81cab9c0dcc775ee4
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-x86_64-linux-musl
+          sha256: 54aa8df3f30db1fb7be7551967cad5dce1ef565343130c1cf0b83d88cffc5b38
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-3-x86_64-linux-musl
         blksum:
           filename: metanorma-1.19.1-ruby3.3-linux-musl-x86_64.tfs.blksum.json
-          sha256: '09858c46434e73a8998ed982b93b84af16566a2d689232b2813e60c984387d24'
+          sha256: b13ce61c36dae40e3f1190118617456d4ecbc3c2df2a6aaf82b056d7ede55b84
       aarch64-linux-musl:
         artifact: metanorma-1.19.1-ruby3.3-linux-musl-arm64.tfs
-        sha256: e16b672d69b3f5596cff19cb20a3fce49d6dcf037b462a421c5a40a8933803d3
+        sha256: 18f16fb5a410a548c428c414c7c59887fb5f53cee1e18a4395fb9e773665c7db
         sbom:
           artifact: metanorma-1.19.1-ruby3.3-linux-musl-arm64.cdx.json
-          sha256: db51c2e16f54dabfca189014facb43c4e4b49c357f57c05ed2615900c69cb28d
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-aarch64-linux-musl
+          sha256: 96659a8d36c8e65cfda40ef4528d9ab499e06a2689d10ab8f6609af15d2acf83
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-3-aarch64-linux-musl
         blksum:
           filename: metanorma-1.19.1-ruby3.3-linux-musl-arm64.tfs.blksum.json
-          sha256: ad3588bd0523d6f11607fa21ad2141abd3fb8c54dd118c7bd19a7243ba41f999
+          sha256: 5d11f9e4a00f915c972bd858878da4ac45c9cd300b88553db48ab0a31d1402dd
       x86_64-windows-ucrt:
         artifact: metanorma-1.19.1-ruby3.3-windows-ucrt64.tfs
-        sha256: 9ad87ec6c7e5eb2dab4f5c0a2c3cc751431e1b113848ac0f5670b5d592222237
+        sha256: 5c0a708eaa5a56615666620b04f852649206974973f699b9ae16756f645e02f2
         sbom:
           artifact: metanorma-1.19.1-ruby3.3-windows-ucrt64.cdx.json
-          sha256: 77aed2d6d6f0c2383e5d4cd1c6da285df2bef85ec994aeaf0b14449a47ec95c9
-        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-x86_64-windows-ucrt
+          sha256: 38eab7897f8c66306e50c425c02ef026d9705dca452e7650f5d0f501781d52e0
+        oci: tfs+oci://ghcr.io/tebako-packages/metanorma:1.19.1-ruby3.3-3-x86_64-windows-ucrt
         blksum:
           filename: metanorma-1.19.1-ruby3.3-windows-ucrt64.tfs.blksum.json
-          sha256: ca03acc25fd23eaaea19068ec807c7910e09d454543870100bb4df725a9ac8c3
+          sha256: 326337a1e3666995880ec7340f7e281a40587e10b4fe84bc9bde2712adb3a3c1
     release:
-      ref: tfs:github:tebako-packages/metanorma:1.19.1-1
+      ref: tfs:github:tebako-packages/metanorma:1.19.1-3
     signature:
       keyid: efc3c250f7862a48
       asc: metanorma-1.19.1-ruby3.3-macos-arm64.tfs.asc
