@@ -22,13 +22,15 @@ gem "lutaml-xsd"
 # manual native pass (docs/build-notes.md § resolution policy).
 gem "rouge", "~> 5.0"
 
-# metanorma 2.5.39+ guards its font request on
-# Fontist::Manifest::FONT_OPTIONS, which fontist introduced in 3.0.29.
-# Without the floor the resolver holds the old line (3.0.11) and the boot
+# fontist: metanorma 2.5.39+ guards its font request on
+# Fontist::Manifest::FONT_OPTIONS, which fontist introduced in 3.0.29 —
+# without a floor the resolver holds the old line (3.0.11) and the boot
 # dies on the uninitialized constant (packed-metanorma press run
-# 47794407483, aarch64-linux-gnu, 2026-12-07). The floor, not a metanorma
-# downgrade: the consumer needs the newer API.
-gem "fontist", ">= 3.0.29"
-
-gem "ukiryu"   # inactive-but-declared; its git ~> 3.0 pin is also WHY the
-               # published 3.3 closure ships git 3.1.1 — parity, not drift
+# 47794407483, aarch64-linux-gnu, 2026-12-07). The owner's bump ruling
+# (2026-12-07) raises it to 3.0.47: 3.0.11 cannot match the Google
+# variable font's family (Fira Code Light vs "Fira Code"), and a font
+# installed during a run was invisible to the same run's lookup
+# (metanorma#821). 3.0.47 needs git ~> 6.0, so the ukiryu root leaves
+# with the owner's removal ruling — it was an active:false manifest
+# command whose only graph effect was pinning git to the 3.x line.
+gem "fontist", "~> 3.0.47"

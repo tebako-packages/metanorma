@@ -107,7 +107,6 @@ provides:
     - {name: sxp2yaml, path: /bin/sxp2yaml, args_default: [], active: false, runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: thor, path: /bin/thor, args_default: [], active: false, runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: tokenize, path: /bin/tokenize, args_default: [], active: false, runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
-    - {name: ukiryu, path: /bin/ukiryu, args_default: [], active: false, runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: unibuf, path: /bin/unibuf, args_default: [], active: false, runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: w3c_api, path: /bin/w3c_api, args_default: [], active: false, runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}
     - {name: xsdvi, path: /bin/xsdvi, args_default: [], active: false, runtime_requirement: {engine: ruby, implementation: mri, constraint: "@@CONSTRAINT@@", abi: "@@ABI@@"}}

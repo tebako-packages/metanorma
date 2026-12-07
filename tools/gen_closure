@@ -23,9 +23,10 @@ SKIP_DEFAULTS = {
     # constraint evidence in docs/build-notes.md § skip-defaults; re-validated
     # edge-by-edge against the ruby 4.0.6 runtime's default+bundled set for
     # the 4.0 line (docs/build-notes.md §9 — all 49 edges satisfied, no
-    # per-line delta needed: versionian is back via the ukiryu manifest-
-    # contract root, and its singleton ~> 0.2 edge [0.2, 1.0) is satisfied
-    # by the runtime's bundled singleton 0.3.0)
+    # per-line delta needed; at the 1.19.2 roll ukiryu — and with it
+    # versionian, whose singleton ~> 0.2 edge the runtime's bundled
+    # singleton 0.3.0 satisfied — left the graph with the owner's ukiryu
+    # removal and fontist 3.0.47 bump)
     # NOT strscan: rouge 5.x (floored ~> 5.0 by closure.Gemfile — every
     # isodoc >= 3.7.25 requires it) needs ~> 3.1, and the 3.3-line runtime
     # default is 3.0.9 — the boot smoke dies in raise_if_conflicts (PR
