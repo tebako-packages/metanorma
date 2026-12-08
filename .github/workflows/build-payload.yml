@@ -1184,7 +1184,13 @@ jobs:
     # the PR-only changes job stays sticky through the green legs — the
     # job skipped on the 1.17.0-4 tag with all fourteen legs success.
     # Naming a status function keeps the tag gate without inheriting it.
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') }}
+    # The legs' verdicts are named too (#220): !cancelled() alone lets a
+    # run whose leg failed or was cancelled publish what is left of the
+    # matrix — the 1.19.2-1 run pushed one ruby line's signatures and
+    # then exited 64 on the other line's missing payload, and the OCI
+    # write-once rule refused the re-run on those signatures. A partial
+    # matrix has no publishable line; the job waits for the re-run.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.build.result == 'success' && needs.build-mac-intel.result == 'success' && needs.build-linux.result == 'success' && needs.build-linux-arm.result == 'success' && needs.build-linux-musl.result == 'success' && needs.build-linux-musl-arm.result == 'success' && needs.build-windows.result == 'success' }}
     # All seven legs publish: the windows boot-smoke + html-xml gate
     # proved green on the 0.16.6 line (PR #22, head 37396c0 — the
     # tebako#437 SSL_CERT_FILE workaround), so the wiring (needs +
