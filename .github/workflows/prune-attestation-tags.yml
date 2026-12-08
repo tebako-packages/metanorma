@@ -1,29 +1,40 @@
 name: prune-attestation-tags
 
 # Operational half of #220: a publish that fails part-way leaves the
-# registry holding the attestation tags (.asc) of the layers its first
-# attempt pushed, and the re-run is refused on them (OciTagConflict) —
-# the builds are reproducible, so the same layer digests come back and
-# the stale tags are in the way. This removes those attestation-only
-# package versions so the publish can be re-run on the same tag.
+# registry holding the signature tags (.asc) of the payloads its first
+# attempt pushed, and the re-run is refused on them (OciTagConflict).
+# The builds are reproducible, so the re-run brings the same payload
+# digests back — and with them the same .asc tag names, which are keyed
+# by the signed payload's digest — but a signature is never the same
+# bytes twice (OpenPGP stamps each signature with its creation time),
+# so re-signing would move every one of those tags. This removes those
+# signature-only package versions so the publish can be re-run on the
+# same release tag.
 #
-# Scope, deliberately narrow: only versions whose every tag matches
-# sha256-<64 hex>.asc (an attestation manifest, never a layer or a
-# release tag), created at or after the moment the failed publish
-# started. Nothing else in the package is touched. Dry-run first: the
-# default prints the list and deletes nothing.
+# Scope, deliberately narrow: a version goes only when it is the one
+# named by digest, or when it was created inside the window of the
+# failed publish AND its manifest is a signature. The class lives in
+# the manifest: the org versions API lists every version of this
+# package with an empty tags array, so a tag pattern selects nothing.
+# Payload and blksum versions are listed and left alone — the re-run
+# skips them (identical bytes).
+# Dry-run first: the default prints the list and deletes nothing.
 on:
   workflow_dispatch:
     inputs:
       since:
-        description: 'ISO timestamp — only attestation versions created at or after this moment are listed (when the failed publish started)'
+        description: 'ISO timestamp (2026-12-07T15:31:53Z) — versions created at or after this moment are listed (when the failed publish started)'
         required: true
+      until:
+        description: 'ISO timestamp — versions created after this moment are not listed (empty = no end)'
+        required: false
+        default: ''
       digest:
-        description: 'A package version digest (sha256:<64 hex>) to list alongside — the digest an OciTagConflict names as the existing target'
+        description: 'A package version digest (sha256:<64 hex>) to select outright — the digest an OciTagConflict names as the existing target'
         required: false
         default: ''
       delete:
-        description: 'Delete the listed versions (false = list only)'
+        description: 'Delete the selected versions (false = list only)'
         type: boolean
         default: false
 
@@ -33,54 +44,140 @@ permissions:
 
 jobs:
   prune:
-    name: List and remove the stale attestation tags
+    name: List and remove the stale signature tags
     runs-on: ubuntu-latest
     steps:
       - name: List and remove
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+          REPO: tebako-packages/metanorma
           SINCE: ${{ inputs.since }}
+          UNTIL: ${{ inputs.until }}
           DIGEST: ${{ inputs.digest }}
           DELETE: ${{ inputs.delete }}
         run: |
           set -euo pipefail
-          gh api --paginate --slurp "/orgs/tebako-packages/packages/container/metanorma/versions?per_page=100" \
-            > versions.json
-          python3 - <<'PY' > targets.tsv
-          import json, os, re
-          since, digest = os.environ["SINCE"], os.environ.get("DIGEST", "")
-          pages = json.load(open("versions.json"))
-          total = untagged = 0
+          python3 - <<'PY'
+          import base64, json, os, urllib.error, urllib.request
+
+          token, actor, repo = os.environ["GH_TOKEN"], os.environ["GH_ACTOR"], os.environ["REPO"]
+          since = os.environ["SINCE"]
+          until = os.environ.get("UNTIL", "")
+          digest = os.environ.get("DIGEST", "")
+          org, name = repo.split("/", 1)
+          TITLE = "org.opencontainers.image.title"
+          MANIFEST_TYPES = "application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json"
+
+
+          def get(url, headers):
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as response:
+                  return json.load(response)
+
+
+          def registry_token():
+              # The job token pulls as the actor; a public package also
+              # answers an anonymous exchange.
+              query = "https://ghcr.io/token?service=ghcr.io&scope=repository:" + repo + ":pull"
+              basic = base64.b64encode((actor + ":" + token).encode()).decode()
+              try:
+                  return get(query, {"Authorization": "Basic " + basic})["token"]
+              except urllib.error.HTTPError:
+                  return get(query, {})["token"]
+
+
+          def in_window(version):
+              return version["created_at"] >= since and (not until or version["created_at"] <= until)
+
+
+          def classify(version):
+              # signature / blksum / payload — the manifest's title says
+              # which; a version whose manifest cannot be read is never
+              # selected.
+              request = urllib.request.Request(
+                  "https://ghcr.io/v2/" + repo + "/manifests/" + version["name"],
+                  headers={"Authorization": "Bearer " + bearer, "Accept": MANIFEST_TYPES},
+              )
+              try:
+                  with urllib.request.urlopen(request) as response:
+                      title = json.load(response).get("annotations", {}).get(TITLE, "")
+              except urllib.error.HTTPError as error:
+                  return "unreadable", "HTTP {}".format(error.code)
+              if title.endswith(".asc"):
+                  return "signature", title
+              if title.endswith(".blksum.json"):
+                  return "blksum", title
+              return "payload", title
+
+
+          bearer = registry_token()
+          versions, page = [], 1
+          while True:
+              batch = get(
+                  "https://api.github.com/orgs/{}/packages/container/{}/versions?per_page=100&page={}".format(org, name, page),
+                  {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"},
+              )
+              if not batch:
+                  break
+              versions += batch
+              page += 1
+
+          window = [v for v in versions if in_window(v)]
+          by_digest = [v for v in versions if digest and v["name"] == digest]
+          window_ids = {v["id"] for v in window}
+
+          print("versions listed: {}, in window: {}".format(len(versions), len(window)))
+          print("{:>12}  {:<20}  {:<71}  {:<10}  {}".format("id", "created_at", "digest", "kind", "title"))
+          targets = []
           seen = set()
-          for page in pages:
-            for v in page:
-              total += 1
-              tags = v.get("tags") or []
-              untagged += not tags
-              by_digest = digest and v.get("name") == digest
-              by_tag = tags and all(
-                  re.fullmatch(r"sha256-[0-9a-f]{64}\.asc", t) for t in tags
-              ) and v["created_at"] >= since
-              if not (by_digest or by_tag) or v["id"] in seen:
+          for version in sorted(window + by_digest, key=lambda v: (v["created_at"], v["id"])):
+              if version["id"] in seen:
                   continue
-              seen.add(v["id"])
-              print(f'{v["id"]}\t{v["created_at"]}\t{v.get("name","")}\t{",".join(tags)}')
-          os.environ.setdefault("PRUNE_TOTAL", str(total))
-          with open("totals.txt", "w") as f:
-              f.write(f"versions listed: {total}, untagged: {untagged}\n")
+              seen.add(version["id"])
+              kind, title = classify(version)
+              print("{:>12}  {:<20}  {:<71}  {:<10}  {}".format(
+                  version["id"], version["created_at"], version["name"], kind, title))
+              named = bool(digest) and version["name"] == digest
+              if (named or (kind == "signature" and version["id"] in window_ids)) and version["id"] not in {t[0] for t in targets}:
+                  targets.append((version["id"], version["created_at"], version["name"], kind))
+
+          with open("targets.tsv", "w") as f:
+              for row in targets:
+                  f.write("\t".join(str(column) for column in row) + "\n")
+          with open("before.txt", "w") as f:
+              f.write(str(len(versions)) + "\n")
+          print("selected: {}".format(len(targets)))
           PY
-          cat totals.txt
-          echo "--- versions selected (digest ${DIGEST:-none}; attestation-only tags since $SINCE) ---"
-          cat targets.tsv
+          org="${REPO%%/*}"
+          name="${REPO#*/}"
+          before="$(cat before.txt)"
           count="$(wc -l < targets.tsv | tr -d ' ')"
-          echo "count: $count"
+          echo "--- selected: $count (window $SINCE .. ${UNTIL:-open}; digest ${DIGEST:-none}) ---"
+          cat targets.tsv
+          if [ "$count" = 0 ]; then
+            echo "nothing to delete"
+            exit 0
+          fi
           if [ "$DELETE" != "true" ]; then
             echo "dry run: nothing deleted (set delete=true to remove them)"
             exit 0
           fi
-          while IFS=$'\t' read -r id created _tags; do
+          while IFS=$'\t' read -r id created digest kind; do
             [ -n "$id" ] || continue
-            gh api --method DELETE "/orgs/tebako-packages/packages/container/metanorma/versions/$id"
-            echo "deleted $id ($created)"
+            gh api --method DELETE "/orgs/$org/packages/container/$name/versions/$id"
+            echo "deleted $id ($created, $digest, $kind)"
           done < targets.tsv
-          echo "deleted $count attestation-only version(s)"
+          # The check that exactly the listed versions went: a fresh
+          # listing carries none of them and is shorter by the count.
+          gh api --paginate "/orgs/$org/packages/container/$name/versions?per_page=100" --jq '.[].id' > after.txt
+          still=0
+          while IFS=$'\t' read -r id _rest; do
+            [ -n "$id" ] || continue
+            if grep -qx "$id" after.txt; then
+              echo "::error::version $id is still listed"
+              still=1
+            fi
+          done < targets.tsv
+          after="$(wc -l < after.txt | tr -d ' ')"
+          echo "versions before: $before, deleted: $count, listed after: $after"
+          [ "$still" = 0 ] && [ "$((before - count))" = "$after" ]
