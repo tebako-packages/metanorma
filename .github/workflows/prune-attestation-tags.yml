@@ -18,6 +18,10 @@ on:
       since:
         description: 'ISO timestamp — only attestation versions created at or after this moment are listed (when the failed publish started)'
         required: true
+      digest:
+        description: 'A package version digest (sha256:<64 hex>) to list alongside — the digest an OciTagConflict names as the existing target'
+        required: false
+        default: ''
       delete:
         description: 'Delete the listed versions (false = list only)'
         type: boolean
@@ -36,6 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SINCE: ${{ inputs.since }}
+          DIGEST: ${{ inputs.digest }}
           DELETE: ${{ inputs.delete }}
         run: |
           set -euo pipefail
@@ -43,20 +48,29 @@ jobs:
             > versions.json
           python3 - <<'PY' > targets.tsv
           import json, os, re
-          since = os.environ["SINCE"]
+          since, digest = os.environ["SINCE"], os.environ.get("DIGEST", "")
           pages = json.load(open("versions.json"))
+          total = untagged = 0
           seen = set()
           for page in pages:
             for v in page:
+              total += 1
               tags = v.get("tags") or []
-              if not tags or not all(re.fullmatch(r"sha256-[0-9a-f]{64}\.asc", t) for t in tags):
-                continue
-              if v["created_at"] < since or v["id"] in seen:
-                continue
+              untagged += not tags
+              by_digest = digest and v.get("name") == digest
+              by_tag = tags and all(
+                  re.fullmatch(r"sha256-[0-9a-f]{64}\.asc", t) for t in tags
+              ) and v["created_at"] >= since
+              if not (by_digest or by_tag) or v["id"] in seen:
+                  continue
               seen.add(v["id"])
-              print(f'{v["id"]}\t{v["created_at"]}\t{",".join(tags)}')
+              print(f'{v["id"]}\t{v["created_at"]}\t{v.get("name","")}\t{",".join(tags)}')
+          os.environ.setdefault("PRUNE_TOTAL", str(total))
+          with open("totals.txt", "w") as f:
+              f.write(f"versions listed: {total}, untagged: {untagged}\n")
           PY
-          echo "--- attestation-only versions created at or after $SINCE ---"
+          cat totals.txt
+          echo "--- versions selected (digest ${DIGEST:-none}; attestation-only tags since $SINCE) ---"
           cat targets.tsv
           count="$(wc -l < targets.tsv | tr -d ' ')"
           echo "count: $count"
