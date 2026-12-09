@@ -1724,15 +1724,42 @@ jobs:
           owner: metanorma
           repositories: packed-metanorma
       - name: poke packed-metanorma's prepare
+        # Two tokens: the wait reads THIS repo's registry (the job
+        # token), the dispatch reaches metanorma/packed-metanorma (the
+        # fleet token scoped to that one repository — the shared
+        # GH_TOKEN cannot see the target, the 1.19.0-1 404s).
         env:
           GH_TOKEN: ${{ steps.fleet.outputs.token }}
+          READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          read_entry() {
+            gh api -H "Authorization: Bearer $READ_TOKEN" \
+              "repos/$GITHUB_REPOSITORY/contents/tpkg-registry.yaml?ref=main" --jq .content 2>/dev/null \
+              | base64 -d | grep -qF "version: $version"
+          }
           # The tag is <default-line version>-<serial>; the payload is the
           # bare version (the prepare's sync names the tag itself, and its
           # release job classifies the shape for the prerelease flag).
           version="${{ github.ref_name }}"
           version="${version%-*}"
+          # The poke fires only after the registry entry reached main
+          # (#220): the 1.19.2-1 run poked a main without the entry and
+          # the prepare died on the missing version (exit 64). The wait
+          # is bounded — if the entry still is not there, fail loudly;
+          # the poke can be re-dispatched by hand once the registry PR
+          # merges.
+          for i in $(seq 1 90); do
+            if read_entry; then
+              echo "the registry entry for $version is on main"
+              break
+            fi
+            sleep 20
+          done
+          if ! read_entry; then
+            echo "::error::the registry entry for $version never reached main — merge the registry PR, then re-dispatch this poke by hand: gh api repos/metanorma/packed-metanorma/dispatches -f event_type=tebako-packages/metanorma -f 'client_payload[version]=$version'"
+            exit 1
+          fi
           gh api repos/metanorma/packed-metanorma/dispatches \
             -f event_type=tebako-packages/metanorma \
             -f "client_payload[version]=$version"
