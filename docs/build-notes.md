@@ -1197,3 +1197,30 @@ across the ruby lines (cmp on all seven), every row sha256-verified
 against rubygems `/info` at generation; the lock is `bundle lock
 --print` on the rendered `tools/closure.Gemfile` (ruby 4.0.7, bundler
 4.1.1).
+
+## §16 — 1.19.2-2: the fontist 3.0.48 re-lock (serial rebuild)
+
+The 1.19.2 roll locked fontist 3.0.47 at 07:31Z on 2026-12-07; 3.0.48 —
+fontist#603 (weights_for keyed by [family_name, type]) and #602 (locate
+keeps a static over a variable file of the same label) — shipped at
+16:12Z the same day, so the published payload carries the Nacelle
+weights regression the wave fixed: a fresh install reports UltraLight's
+200 for the base family, `resolve_weights` finds no 400 cut, and MBxIF
+and SWF renders leave Nacelle for their Light/SemiBold cuts. metanorma
+2.5.44 (owner PR #831) floors fontist `>= 3.0.48` at the gem level; this
+serial rebuild is the payload half. The cli stays 1.19.2 — the tag is
+`1.19.2-2`, minted by hand when this merges.
+
+A fresh resolution against the same rendered `tools/closure.Gemfile`
+(ruby 4.0.7, bundler 4.1.1): **fontist 3.0.47 → 3.0.48**, and everything
+that released between the rolls rides openly — metanorma 2.5.42 →
+2.5.44, isodoc 3.7.47 → 3.7.49, relaton 3.1.27 → 3.1.39,
+metanorma-jis 1.2.11 → 1.2.12 (the reading-comma wave),
+metanorma-gb 1.5.21 → 1.5.24, metanorma-plugin-lutaml 0.7.108 → 0.7.109,
+plurimath 0.12.11 → 0.12.13, rhoella 0.3.5 → 0.3.9 (+ cldr 0.2.6 →
+0.2.7), parsanol 1.5.43 → 1.7.3.0, pubid 2.0.65 → 2.0.66, ceradoc
+3.0.7 → 3.0.11, expressir/leptris/sass-embedded native bumps;
+metanorma-mko 1.1.2 enters the graph; nothing drops. 235 rows per line
+per triplet, fourteen files, byte-identical across the ruby lines (cmp
+on all seven), every row sha256-verified against rubygems `/info` at
+generation.
