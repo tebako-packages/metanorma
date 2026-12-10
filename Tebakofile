@@ -16,8 +16,26 @@ build:
   system: gemstage         # stage a GEM_HOME closure with a tebako runtime's own ruby
   runtime:
     engine: ruby
-    tebako: "0.17.19"       # runtime release line (image-era; the pinned CLI
+    tebako: "0.17.22"       # runtime release line (image-era; the pinned CLI
                            # refuses pre-era releases by contract, exit 75).
+                           # 0.17.22 is the tebako v2.8.97 link unit's line:
+                           # the operator CA trust store's implicit grant
+                           # (tebako#1221/#1222 — under a deny jail the driver's
+                           # own ~/.tebako/trust/ca read was gated, the
+                           # tight-jail dogfood leg's previous death), riding
+                           # v2.8.95's sidecar family (tebako#1214–#1217 — the
+                           # lazy-store descriptor read that died LazyStoreIo)
+                           # and the EACCES path-denial redesign (tebako#1219),
+                           # with the factory half's boot-smoke HOME hermetize
+                           # (tebako-runtime-ruby#425) and the libyaml aclocal
+                           # touch fix (tebako-runtime-ruby#428 — the
+                           # windows/3.1.6 leg's reconf death). The darwin
+                           # driver proves it: on 0.17.19 the env image
+                           # declared preload_shim but could not materialize
+                           # it ("the declaration lies: rebuild the runtime
+                           # with the current factory" — dogfood run
+                           # 48480577927's aarch64-macos tight-jail leg);
+                           # 0.17.22's factory stages the shim it declares.
                            # 0.17.19 is the tebako v2.8.92 link unit's line:
                            # the windows native-data seam (materialize_dirs,
                            # payload-manifest schema_minor 19 — tebako#1194;
