@@ -1733,10 +1733,19 @@ jobs:
           READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          # The gate greps THIS TAG, never the bare version: the previous
+          # serial's row (`version: 1.19.2` from 1.19.2-1) would otherwise
+          # match while the new entry is still an open registry PR, and
+          # the poke would prepare packed against a stale row. The
+          # registry check writes to a file first — a `gh | grep -q`
+          # under pipefail false-negatives when grep exits early and
+          # SIGPIPEs the fetch.
+          tag="${{ github.ref_name }}"
           read_entry() {
             gh api -H "Authorization: Bearer $READ_TOKEN" \
               "repos/$GITHUB_REPOSITORY/contents/tpkg-registry.yaml?ref=main" --jq .content 2>/dev/null \
-              | base64 -d | grep -qF "version: $version"
+              | base64 -d > "$RUNNER_TEMP/registry-main.yaml"
+            grep -qF "$tag" "$RUNNER_TEMP/registry-main.yaml"
           }
           # The tag is <default-line version>-<serial>; the payload is the
           # bare version (the prepare's sync names the tag itself, and its
