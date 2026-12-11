@@ -8,6 +8,15 @@
 # Manual maintainer step; the committed closure file is the build input.
 # Requires: SHIM (deploy-driver ruby shim, from a stub press — tools/build
 # creates one) and python3 (HTTP only, no ruby).
+#
+# A shim-less alternative produced the 1.19.2-2 re-lock and its green
+# fourteen-leg run: render tools/closure.Gemfile with the payload version
+# and resolve with the LOCAL toolchain the build notes record
+# (`bundle _4.1.1_ lock --print` on ruby 4.0.7 — the version matters, the
+# lock's BUNDLED WITH names it), then feed the printed lock to
+# tools/gen_closure. The shim exists so the resolution rides the same
+# deploy-driver ruby the press uses; the lock itself only needs bundler's
+# resolution over the network, which the local toolchain provides.
 set -euo pipefail
 
 VERSION="${1:?usage: tools/resolve_closure <metanorma-cli-version>}"
