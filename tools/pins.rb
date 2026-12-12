@@ -112,6 +112,11 @@ pairs = {
   # publish step passes it to `tebako publish --sign=`; empty when the
   # recipe declares no signing (unsigned stays first-class, loudly).
   "SIGNING_KEYID" => recipe.dig("signing", "keyid").to_s,
+  # The PQC arm's key (spec 09 §5b's dual-signature transition): the
+  # second key whose composite arm signs <artifact>.pqc.asc. Empty when
+  # the recipe declares none — the publish then signs classical-only
+  # unless the classical key itself carries a composite arm.
+  "PQC_SIGNING_KEYID" => recipe.dig("signing", "pqc_keyid").to_s,
 }
 
 unless ARGV.include?("--release-only")
