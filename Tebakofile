@@ -369,6 +369,13 @@ python:
 # own clean-cache verify.
 signing:
   keyid: "efc3c250f7862a48" # 2026-09-09 tamatebako root primary (low 64)
+  # The dual-signature transition (spec 09 §5b): the PQC arm's key —
+  # the dual-mode v6 anchor's primary (high 64 of the 64-hex v6
+  # fingerprint). The .asc keeps the classical key every toolchain
+  # reads; the .pqc.asc comes from this key's composite arm through
+  # TEBAKO_PQC_SIGNING_KEY (org secret). The registry pins each key's
+  # primary: signature.keyid the classical, pqc_signature.keyid this.
+  pqc_keyid: "35e2cd4c9786d6f6"
 
 platforms:
   - aarch64-macos          # triplet-bound (nokogiri/ffi/libpng/parsanol/sqlite3/
