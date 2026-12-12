@@ -34,3 +34,10 @@ gem "rouge", "~> 5.0"
 # with the owner's removal ruling — it was an active:false manifest
 # command whose only graph effect was pinning git to the 3.x line.
 gem "fontist", "~> 3.0.47"
+
+# rake: pinned to the ruby line's own bundled version (4.0 bundles
+# 13.3.1, 3.3 bundles 13.1.0) so the payload never shows a second
+# version of a gem the runtime already carries — Gem::Specification.reset
+# warns per duplicated gem, and rake was the one users saw on every
+# `metanorma version` (tebako-packages/metanorma#237).
+gem "rake", RUBY_VERSION.start_with?("4.") ? "13.3.1" : "13.1.0"
