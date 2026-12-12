@@ -16,9 +16,18 @@ build:
   system: gemstage         # stage a GEM_HOME closure with a tebako runtime's own ruby
   runtime:
     engine: ruby
-    tebako: "0.17.22"       # runtime release line (image-era; the pinned CLI
+    tebako: "0.17.23"       # runtime release line (image-era; the pinned CLI
                            # refuses pre-era releases by contract, exit 75).
-                           # 0.17.22 is the tebako v2.8.97 link unit's line:
+                           # 0.17.23 is the tebako v2.8.100 link unit's line:
+                           # the exec-cache grant authored INTO TEBAKO_JAIL
+                           # (tebako#1196/#1234) — the re-exec'd child's
+                           # preload constructor binds policy pre-main, and
+                           # the grant only on the driver's later bind never
+                           # reached that consultation: the mkdir of
+                           # <exec-cache>/tebako-dlcache/<key> was denied and
+                           # surfaced as "preload_shim cannot be materialized
+                           # (Input/output error)" on the tight-jail leg.
+                           # Before it, 0.17.22 was the tebako v2.8.97 link unit's line:
                            # the operator CA trust store's implicit grant
                            # (tebako#1221/#1222 — under a deny jail the driver's
                            # own ~/.tebako/trust/ca read was gated, the
