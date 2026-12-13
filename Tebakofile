@@ -244,7 +244,7 @@ depends:
 # upstream.sha256; provenance in docs/build-notes.md).
 tools:
   repo: "tamatebako/tebako"
-  release: "v2.8.100"        # the published Latest line: the press gate's
+  release: "v2.8.102"        # the published Latest line: the press gate's
                              # 3.3.13/4.0.9 support (the v0.17.6 runtime
                              # line's rubies) + the macOS floor's symbol
                              # gate + the PSGallery registration guard +
@@ -253,29 +253,29 @@ tools:
                              # the press host's own preload-inherited spawns).
   sha256:
     tebako:
-      macos-arm64: "ec577385048bab2c045b69f2de0b3d866021add3fcfcb4ee3f3d21dd14d0ff9e"
-      macos-x86_64: "6b78a10f4df911109f12725b5e7433d86b74efe6c9c4daa92d3a6b817ab2eb19"
-      linux-gnu-x86_64: "aaf2f6da14eb2323eabb1e32686c1b6e5821ebd99697dc3b063b3838d9797982"
-      linux-gnu-arm64: "cf037985b74fd7c4072773eb44b0e525a2f423106a6092ddd0114a5376b3aede"
-      linux-musl-x86_64: "c1a9f66e03d642316c982c3a3d7029bf1af1a3b7204c8889db3044bf337f2b39"
-      linux-musl-arm64: "6377cbdc0f0943aa9f7fe7713b4e7f7e8f3bfce793d648ab34fcbe1a5fbd4bb0"
-      windows-ucrt64: "c193bd63d5af7fb29cc45dbe0c66814c50e6f4958fef73ffe42b575e81a703b7"
+      macos-arm64: "24c423a2a776ff11a594826b13cd732f18f6feeeb79bb90faf638c5579f61071"
+      macos-x86_64: "2a7e00c319542bbb4461d842474c6fead014897df3c2112a5df2cd2ea2751ca8"
+      linux-gnu-x86_64: "50ecd53c48a467db69910b577fc62e2b16d391591162fbd366479fadefc31b9f"
+      linux-gnu-arm64: "05db56d4e883a64e77023bc632d2ac644fd307c7b681200372aaeaf323067be4"
+      linux-musl-x86_64: "e43fe1750495c1a89bb2bc5fd9a8aab83bc643de8efd58531b83cf8b47a4c035"
+      linux-musl-arm64: "d9013433268761792a1a4dad384b2b991479e547c58f1fa56ff6ba209adf5a62"
+      windows-ucrt64: "c8e7efc58bf4abf29d933e82c0b99c7ea9e40df812001d640e79b79ac4a1afd3"
     tebako-shim:
-      macos-arm64: "991f77f0f232d3b3324655a56bae75a3a984d65a375e327666f6a22244937791"
-      macos-x86_64: "9e682a2c961ad140c30ac615beffffed70abedf432779ccfed9464af87fd6e9e"
-      linux-gnu-x86_64: "fac01f5be85569a242799e6c609961fa67e02ee7cdf47ddc002cf6127fee9ab6"
-      linux-gnu-arm64: "c9a00c11d590fbc8d036a60324e75e9c59346d1d02fa4789cbb13436be1550a2"
-      linux-musl-x86_64: "47450c6f6db8700afb273ffab7c95ac8c566ccd84d58c6999536e7c1716ad2a0"
-      linux-musl-arm64: "861debe59facbc9f6d0e94187252ce7812ce0422b84857a6a008105ca20fef1a"
-      windows-ucrt64: "edf6901bc9a036b1a60e0bc28fa34baccb5197f2b619e5e684bc46908c89cd84"
+      macos-arm64: "f05bf5a7ed51b273f286983cd635ea5a37a875b654abdd33b686f00662b3d05e"
+      macos-x86_64: "b73e7b24c530e7d96a2c351ba5ec2f0e4bd5f99293261025ec56d03c1fd8c526"
+      linux-gnu-x86_64: "f742de607a0e1315e5eb3e11bcd2c493c08921d6ad716e18e5b3937329b89d8a"
+      linux-gnu-arm64: "b81c35848f3f5fcc36b23c834df15a055d8f87f89edc2f9595a77ffa4552b4d5"
+      linux-musl-x86_64: "85cdb99f39b39c44222d29b99f41d7603052403964b807fa7e05b395dfee2a7a"
+      linux-musl-arm64: "8dea5af9b46da974074779ee90d00f355ddeb4c31d906b5fa772542111eec8bc"
+      windows-ucrt64: "af89e310ce6a4373183a6b2a7d4ad4727ed0f37e19c7bda1afde1975d259d6e2"
     tfs:
-      macos-arm64: "164d6660e0beccd2c78260623a7a6a11ae45cae78a7669738965f96edaafcd0a"
-      macos-x86_64: "411d0ba3c9c405cd1a9176fb88eab3efb774ac89ee205ec1f3eeb9d2e3e8aa43"
-      linux-gnu-x86_64: "a71f5fd91793f7607ad1d08f60af0f1a25be3ba0fdb334bcab6e965aa57886de"
-      linux-gnu-arm64: "11652b9b72a55ba85f92395ade13805a8581e0b19b0dcb9f9d965ca084cfa876"
-      linux-musl-x86_64: "12aa4b512fbd5e2cdbb9a63cb22184110a6f967a1508b8b1d9991c78a3745e44"
-      linux-musl-arm64: "3e50fe7e66273e515f86e69d84f80facc4486c54cfbf09bc00d644ee4775db67"
-      windows-ucrt64: "e39e4b090f91f0ea36633af92e212719958565cabedab2e4eaefb0d08d2e2524"
+      macos-arm64: "c013a9c3fa7516fa171f355cc25c60c0da91344f751814a3b5f4af1f662bce44"
+      macos-x86_64: "08b5dab135ea727a0eecb6c3be44e55d875b8d4bd35a76839903982620b60804"
+      linux-gnu-x86_64: "81c47c59afaab634b86eb57fa15d0f521a071b9eb36f33a92f8464e8f7cbad69"
+      linux-gnu-arm64: "7b06c20da758a25e23186431ee82d01eafb577db51f916b9abbf0409ca1abbf0"
+      linux-musl-x86_64: "28be842b99a0032e4bca9e059e1b7d78b6b2b79dfca86357d4077df3cfb6cc9b"
+      linux-musl-arm64: "d4f094d4196b4509b4a643a970ff0f2ea16f1a31b337380123a21c166d5743a7"
+      windows-ucrt64: "e321f5425d224d2254c5e08aa1a0f35a7d5e4176a5a383a3327a9a127ae2f908"
 
 # The SBOM lane (metanorma#168; tebako#1124's standing rules). The legs
 # generate the CycloneDX 1.6 SBOM with the pinned tebako CLI's sbom verb
