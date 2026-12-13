@@ -16,9 +16,18 @@ build:
   system: gemstage         # stage a GEM_HOME closure with a tebako runtime's own ruby
   runtime:
     engine: ruby
-    tebako: "0.17.22"       # runtime release line (image-era; the pinned CLI
+    tebako: "0.17.23"       # runtime release line (image-era; the pinned CLI
                            # refuses pre-era releases by contract, exit 75).
-                           # 0.17.22 is the tebako v2.8.97 link unit's line:
+                           # 0.17.23 is the tebako v2.8.100 link unit's line:
+                           # the exec-cache grant authored INTO TEBAKO_JAIL
+                           # (tebako#1196/#1234) — the re-exec'd child's
+                           # preload constructor binds policy pre-main, and
+                           # the grant only on the driver's later bind never
+                           # reached that consultation: the mkdir of
+                           # <exec-cache>/tebako-dlcache/<key> was denied and
+                           # surfaced as "preload_shim cannot be materialized
+                           # (Input/output error)" on the tight-jail leg.
+                           # Before it, 0.17.22 was the tebako v2.8.97 link unit's line:
                            # the operator CA trust store's implicit grant
                            # (tebako#1221/#1222 — under a deny jail the driver's
                            # own ~/.tebako/trust/ca read was gated, the
@@ -244,7 +253,7 @@ depends:
 # upstream.sha256; provenance in docs/build-notes.md).
 tools:
   repo: "tamatebako/tebako"
-  release: "v2.8.97"        # the published Latest line: the press gate's
+  release: "v2.8.102"        # the published Latest line: the press gate's
                              # 3.3.13/4.0.9 support (the v0.17.6 runtime
                              # line's rubies) + the macOS floor's symbol
                              # gate + the PSGallery registration guard +
@@ -253,29 +262,29 @@ tools:
                              # the press host's own preload-inherited spawns).
   sha256:
     tebako:
-      macos-arm64: "13b56af0a7d489ba3a4c667f8db95127f13316ea9e9b8971b632818412ebb476"
-      macos-x86_64: "b6157cf3934a57991d3b4dd3445a68c83ed54f68544ca5d18607fe598e0b3427"
-      linux-gnu-x86_64: "1ca03412ff6f961fb531e9a8821874a5c1cae4ea8c250780071aeff7c0bcaa26"
-      linux-gnu-arm64: "65e86b0448a76376fdac68e9b2e98da699d45b3adb3ba36448b0da911d5a998e"
-      linux-musl-x86_64: "16230abbdb80052d4b5edfe20c41ef5a883dcfbdd55ad31a3961c1bb64f49faf"
-      linux-musl-arm64: "f25dc0a0793cea4ebad9962f5c24eec2310051411bb758f8159ef3a377cc434b"
-      windows-ucrt64: "3cdba7eae3c3d5a3c80e551fa62cb00ceb88a129c67bd74f8bea34ba03e0dc8b"
+      macos-arm64: "24c423a2a776ff11a594826b13cd732f18f6feeeb79bb90faf638c5579f61071"
+      macos-x86_64: "2a7e00c319542bbb4461d842474c6fead014897df3c2112a5df2cd2ea2751ca8"
+      linux-gnu-x86_64: "50ecd53c48a467db69910b577fc62e2b16d391591162fbd366479fadefc31b9f"
+      linux-gnu-arm64: "05db56d4e883a64e77023bc632d2ac644fd307c7b681200372aaeaf323067be4"
+      linux-musl-x86_64: "e43fe1750495c1a89bb2bc5fd9a8aab83bc643de8efd58531b83cf8b47a4c035"
+      linux-musl-arm64: "d9013433268761792a1a4dad384b2b991479e547c58f1fa56ff6ba209adf5a62"
+      windows-ucrt64: "c8e7efc58bf4abf29d933e82c0b99c7ea9e40df812001d640e79b79ac4a1afd3"
     tebako-shim:
-      macos-arm64: "bfadeb1c13064b7fa8d71899de76948aa07ef65c7cdf72d1534a77dcd981e54c"
-      macos-x86_64: "458ee32b5de4c1de9cf81b47a64d92431a051fc7d743659d20744a14c8f5d8cf"
-      linux-gnu-x86_64: "bb3735767b78d60cee918134176d2eb165d11373259437b4d42b07905d0ccfb8"
-      linux-gnu-arm64: "ea4e610dc443a13e661251a75e1e558289bf36617d2c041b4380a6c550be458e"
-      linux-musl-x86_64: "b967675a3a5b33192b22622e5c52f5274f403163889d4e94382c10a19bed102f"
-      linux-musl-arm64: "fc393ceb52bc9bdf2b57e5e697fac8b8d1ab21f15468af95c16faedbfba873a0"
-      windows-ucrt64: "35b737c606e588ee62324e26dbf1d45f005280bd012ad25f935c10d84753110e"
+      macos-arm64: "f05bf5a7ed51b273f286983cd635ea5a37a875b654abdd33b686f00662b3d05e"
+      macos-x86_64: "b73e7b24c530e7d96a2c351ba5ec2f0e4bd5f99293261025ec56d03c1fd8c526"
+      linux-gnu-x86_64: "f742de607a0e1315e5eb3e11bcd2c493c08921d6ad716e18e5b3937329b89d8a"
+      linux-gnu-arm64: "b81c35848f3f5fcc36b23c834df15a055d8f87f89edc2f9595a77ffa4552b4d5"
+      linux-musl-x86_64: "85cdb99f39b39c44222d29b99f41d7603052403964b807fa7e05b395dfee2a7a"
+      linux-musl-arm64: "8dea5af9b46da974074779ee90d00f355ddeb4c31d906b5fa772542111eec8bc"
+      windows-ucrt64: "af89e310ce6a4373183a6b2a7d4ad4727ed0f37e19c7bda1afde1975d259d6e2"
     tfs:
-      macos-arm64: "2d6f0274265f8b126602214eaf86e9697eea5328511d71857092e57b13a8dc59"
-      macos-x86_64: "d613a651749aae9f561c6f4f652b7c11758450a8cb881aba6056709bb14c3d1c"
-      linux-gnu-x86_64: "6e26fbe46a2e36c198162e17cdfa800926268d3b9fc2044806791c250784cba8"
-      linux-gnu-arm64: "1a40101a32079c63ae028f4292125f9c1ccbc660f46ab36617a9f442df33dcfe"
-      linux-musl-x86_64: "aac7f958bdc796f6eb8cdd35847f0432ff3b59168b08f09664aa5baf3f01a938"
-      linux-musl-arm64: "dbb9ee6bf6f13bc61b731a5fd2a4c5959e60983931e0e5a5aa727859c70d98e9"
-      windows-ucrt64: "fcf390b4c28c21637719809a0e69394168151068fc6a0cfe3a50136505d61a75"
+      macos-arm64: "c013a9c3fa7516fa171f355cc25c60c0da91344f751814a3b5f4af1f662bce44"
+      macos-x86_64: "08b5dab135ea727a0eecb6c3be44e55d875b8d4bd35a76839903982620b60804"
+      linux-gnu-x86_64: "81c47c59afaab634b86eb57fa15d0f521a071b9eb36f33a92f8464e8f7cbad69"
+      linux-gnu-arm64: "7b06c20da758a25e23186431ee82d01eafb577db51f916b9abbf0409ca1abbf0"
+      linux-musl-x86_64: "28be842b99a0032e4bca9e059e1b7d78b6b2b79dfca86357d4077df3cfb6cc9b"
+      linux-musl-arm64: "d4f094d4196b4509b4a643a970ff0f2ea16f1a31b337380123a21c166d5743a7"
+      windows-ucrt64: "e321f5425d224d2254c5e08aa1a0f35a7d5e4176a5a383a3327a9a127ae2f908"
 
 # The SBOM lane (metanorma#168; tebako#1124's standing rules). The legs
 # generate the CycloneDX 1.6 SBOM with the pinned tebako CLI's sbom verb
