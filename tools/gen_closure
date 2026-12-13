@@ -141,8 +141,13 @@ def platform_candidates(platform):
 lock_path, platform = sys.argv[1], sys.argv[2]
 
 specs = {}  # name -> (version, platform_suffix or "")
+deps = {}   # name -> [(dep_name, requirement or "")]
 in_gem_specs = False
+cur = None
 for line in open(lock_path):
+    if not line.startswith(" "):
+        in_gem_specs = False
+        cur = None
     if line.startswith("  specs:"):
         in_gem_specs = True
         continue
@@ -150,12 +155,60 @@ for line in open(lock_path):
         m = re.match(r"^    ([a-zA-Z0-9_-]+) \(([^ )]+)\)\s*$", line)
         if m:
             name, verplat = m.group(1), m.group(2)
+            cur = name
             pm = re.match(r"^(.+?)-([a-z0-9_]+-(?:darwin|linux)[a-z0-9_-]*)$", verplat)
             if pm:
                 ver, plat = pm.group(1), pm.group(2)
             else:
                 ver, plat = verplat, ""
             specs.setdefault(name, set()).add((ver, plat))
+            continue
+        # 6-space lines under a spec entry are its (runtime) dependency
+        # edges, requirement included: "      lutaml-model (~> 0.8)".
+        d = re.match(r"^      ([a-zA-Z0-9_-]+)(?: \((.+)\))?\s*$", line)
+        if d and cur:
+            deps.setdefault(cur, []).append((d.group(1), d.group(2) or ""))
+
+
+def ver_key(ver):
+    m = re.match(r"^(\d+(?:\.\d+)*)", ver)
+    return tuple(int(p) for p in m.group(1).split(".")) if m else ()
+
+
+# ------------------------------------------------------------------ guard
+# THE LUTAML SUBSUMPTION RULE (owner-locked; keep in step with
+# tools/check_closure.rb, the build-side backstop reading the committed
+# closure rows): lutaml >= 0.12 vendors lutaml-model's executables
+# (exe/lutaml-model and exe/lutaml-lml-lsp ship byte-identical in lutaml
+# 0.12.2 and lutaml-model 0.8.219), and rubygems refuses to install a gem
+# whose executable is already binstubbed by another gem — the 1.19.3
+# closure died exactly there on all fourteen press legs
+# (tebako-packages/metanorma#236). While lutaml-model is being subsumed
+# into lutaml upstream, a lock resolving BOTH is an invalid resolution:
+# refuse here, naming every gem whose edge still pulls lutaml-model, in
+# seconds and before a single /info fetch. The band relaxes only on
+# evidence (the executables leaving lutaml's gemspec), never by aging out.
+LUTAML_FLOOR = (0, 12)
+if "lutaml" in specs and "lutaml-model" in specs:
+    lutaml_vers = {ver for ver, _ in specs["lutaml"]}
+    lutaml_top = max(lutaml_vers, key=ver_key)
+    if ver_key(lutaml_top) >= LUTAML_FLOOR:
+        model_ver = max({ver for ver, _ in specs["lutaml-model"]}, key=ver_key)
+        blockers = []
+        for name in sorted(specs):
+            reqs = [req for dep, req in deps.get(name, []) if dep == "lutaml-model"]
+            if not reqs:
+                continue
+            ver = max({v for v, _ in specs[name]}, key=ver_key)
+            blockers.append("%s %s (%s)" % (name, ver, reqs[0] or "unconstrained"))
+        tail = ("%d gems still depend on lutaml-model: %s"
+                % (len(blockers), ", ".join(blockers))) if blockers else \
+               "no gem in the lock depends on lutaml-model anymore — it can leave the resolution"
+        sys.exit(
+            "closure is unshippable: lutaml %s and lutaml-model %s are mutually "
+            "exclusive upstream (lutaml-model is subsumed by lutaml; "
+            "tebako-packages/metanorma#236); %s"
+            % (lutaml_top, model_ver, tail))
 
 info_cache = {}
 def info_body(gem):
