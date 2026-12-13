@@ -189,6 +189,13 @@ case "$TRIPLET" in
 esac
 
 [ -f "$CLOSURE" ] || { echo "no closure file for $TRIPLET: $CLOSURE"; exit 1; }
+# The closure exclusion guard's build-side backstop (the rule lives in
+# tools/check_closure.rb; the authoring-time gate with the dependents
+# list is tools/gen_closure's): a closure carrying both lutaml >= 0.12
+# and lutaml-model is unshippable — rubygems refuses the second gem's
+# binstubs (tebako-packages/metanorma#236, all fourteen legs red at the
+# staging step). Refuse in seconds, before the press/SDK/fetch spend.
+ruby "$FEEDSTOCK/tools/check_closure.rb" "$CLOSURE"
 mkdir -p "$WORK" "$OUT" "$WORK/gempkgs"
 
 # ---------------------------------------------------------------- runtime

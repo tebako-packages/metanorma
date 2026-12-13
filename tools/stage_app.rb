@@ -36,6 +36,13 @@ Gem::Request.singleton_class.prepend(TebakoDeployCerts)
 stage = ENV.fetch("STAGE_DIR")
 gempkgs = ENV.fetch("GEMPKGS_DIR")
 
+# stage.log is read through tools/build's failure tail: keep stdout
+# line-synced so rubygems' unbuffered stderr ERROR lines land BESIDE the
+# "@ gem install" line they belong to — fully buffered stdout flushed at
+# process exit and pushed the real error out of the tail window (the
+# 1.19.3 closure hunt, tebako-packages/metanorma#236).
+$stdout.sync = true
+
 # The seven source-only natives the windows leg builds manually (prefix
 # match on the .gem file name — each matches exactly one closure entry).
 MANUAL_GEMS = %w[brotli- ox- oga- ruby-ll- psych- websocket-driver-
@@ -64,7 +71,21 @@ Dir[File.join(gempkgs, "*.gem")].sort.each do |gem_file|
   begin
     Gem::GemRunner.new.run(argv)
   rescue SystemExit => e
-    raise "install of #{gem_file} failed (exit #{e.status})" unless e.status.zero?
+    next if e.status.zero?
+    # rubygems already wrote the real reason to stderr itself (its ERROR:
+    # line — e.g. an executable conflict); the SystemExitException that
+    # follows carries only "Exiting RubyGems with exit_code N", and
+    # re-raising it as a RuntimeError buried the failure under the
+    # cause's backtrace (#236). Emit the gem's identity + the exception's
+    # class/message as the LAST line this tool writes, and exit with the
+    # gem's own status instead of stacking a second exception.
+    warn "stage_app: install of #{gem_file} failed: #{e.class}: #{e.message} (exit #{e.status})"
+    exit(e.status || 1)
+  rescue Exception => e
+    # Not a rubygems verdict (I/O, VFS, ...): the natural raise reports
+    # class + message + backtrace; this line adds the gem's identity.
+    warn "stage_app: install of #{gem_file} failed: #{e.class}: #{e.message}"
+    raise
   end
   Gem::Specification.reset
 end

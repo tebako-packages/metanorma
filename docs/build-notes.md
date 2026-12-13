@@ -1224,3 +1224,45 @@ metanorma-mko 1.1.2 enters the graph; nothing drops. 235 rows per line
 per triplet, fourteen files, byte-identical across the ruby lines (cmp
 on all seven), every row sha256-verified against rubygems `/info` at
 generation.
+
+## §17 — 1.19.3 blocked: the lutaml subsumption exclusion guard (2026-12-13)
+
+metanorma-cli 1.19.3's resolution (PR #236) pulled **lutaml 0.12.2**
+(2026-12-10) in next to **lutaml-model 0.8.219**. lutaml 0.12.x vendors
+lutaml-model's executables — `exe/lutaml-model` and `exe/lutaml-lml-lsp`
+ship byte-identical in both gems (diffed) — and rubygems refuses to
+install a gem whose executable is already binstubbed by another:
+`Gem::Installer#check_executable_overwrite` → `Gem::InstallError
+"lutaml-lml-lsp" from lutaml-model conflicts with installed executable
+from lutaml`, fatal non-interactively. All fourteen press legs died at
+the staging step (run 49083691702 and its three predecessors since
+2026-12-03). Owner ruling: the two gems are mutually exclusive while
+lutaml-model is subsumed into lutaml upstream (the 1.20.0 move), so a
+closure resolving both is an invalid resolution — never to be
+force-installed or otherwise shipped around.
+
+Two diagnostics defects the hunt surfaced, both fixed in the same PR:
+
+- `tools/stage_app.rb` re-raised the install failure as a RuntimeError,
+  so the log tail carried only the cause's backtrace — and the real
+  reason (rubygems' own `ERROR:` line) scrolled out of tools/build's
+  30-line failure tail behind the buffered-at-exit stdout flush. The
+  tool now line-syncs stdout, and on a non-zero `SystemExit` names the
+  gem file + exception class + status as its own terminal line, exiting
+  with the gem's status (no stacked second exception).
+- The exclusion is now a **guard**, twice: `tools/gen_closure` refuses
+  the lock the moment it resolves both gems (before any `/info` fetch —
+  it names every gem whose edge still pulls lutaml-model, with the
+  requirement, e.g. today's re-resolution: `ladl 0.1.5 (~> 0.8)`,
+  `omnizip 0.3.59 (~> 0.8)`), and `tools/build` backstops the committed
+  closure via `tools/check_closure.rb` at the top of the leg (fails in
+  seconds, before the press/SDK/fetch spend). The rule is version-banded
+  (`lutaml >= 0.12` ∩ any `lutaml-model`) and relaxes by a deliberate
+  edit on evidence that lutaml's gemspec drops the executables, never
+  by aging out.
+
+Consequence: no 1.19.x payload publishes while the block stands. The
+release monitor's regen hits the `gen_closure` gate and the run fails
+loud with the dependents list; PR #236 (the 1.19.3 bump) closed
+unmerged. Re-evaluate when the remaining lutaml-model dependents move
+(or at metanorma-cli 1.20.0, which subsumes the move wholesale).
