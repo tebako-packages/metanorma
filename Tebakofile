@@ -16,9 +16,17 @@ build:
   system: gemstage         # stage a GEM_HOME closure with a tebako runtime's own ruby
   runtime:
     engine: ruby
-    tebako: "0.17.23"       # runtime release line (image-era; the pinned CLI
+    tebako: "0.17.24"       # runtime release line (image-era; the pinned CLI
                            # refuses pre-era releases by contract, exit 75).
-                           # 0.17.23 is the tebako v2.8.100 link unit's line:
+                           # 0.17.24 is the tebako v2.8.103 link unit's line:
+                           # the materialize tier's own book-keeping (the
+                           # digest record, the .part-<pid> staging file)
+                           # never takes the memfs redirect — under a deny
+                           # jail that redirect asked the policy about a
+                           # memfs-spelled HOST path and died EACCES, so the
+                           # same "cannot be materialized" came back on
+                           # 0.17.23's tight-jail leg (tebako#1196/#1242).
+                           # Before it, 0.17.23 was the tebako v2.8.100 link unit's line:
                            # the exec-cache grant authored INTO TEBAKO_JAIL
                            # (tebako#1196/#1234) — the re-exec'd child's
                            # preload constructor binds policy pre-main, and
