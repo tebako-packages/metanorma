@@ -2730,6 +2730,10 @@ payloads:
     platforms: universal
     release:
       ref: tfs:github:tamatebako/tebako-runtime-openjdk:v2.8.23
+  - version: 21.0.12.1-2.8.103
+    platforms: universal
+    release:
+      ref: tfs:github:tamatebako/tebako-runtime-openjdk:v2.8.103
 - name: tebako-runtime-python
   kind: runtime
   engine: python
@@ -2769,6 +2773,10 @@ payloads:
     platforms: universal
     release:
       ref: tfs:github:tamatebako/tebako-runtime-python:v0.2.7
+  - version: 3.14.7-0.3.7
+    platforms: universal
+    release:
+      ref: tfs:github:tamatebako/tebako-runtime-python:v0.3.7
 - name: inkscape
   kind: toolkit
   versions:
