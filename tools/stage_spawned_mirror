@@ -39,7 +39,14 @@ command -v gh >/dev/null || fail "gh is required for the release-asset enumerati
 command -v jq >/dev/null || fail "jq is required for shard derivation"
 
 re_escape() { printf '%s' "$1" | sed 's/[].[\*^$]/\\&/g'; }
-re="^tebako-runtime-$(re_escape "$tbver")-$(re_escape "$pin")(-[a-z0-9]+)?-$(re_escape "$plat")\.manifest\.json\$"
+# The shard stem carries an OPTIONAL engine/flavor infix between the
+# tebako version and the pin (the flavor-infix stem grammar: python's
+# `...-python-3.14.7-...`, openjdk's `...-temurin-21.0.12.1-...` /
+# `...-graalvm-25.0.4.1-...`, since tebako-runtime-openjdk v2.8.28).
+# The pin filter still selects exactly the wanted version — a sibling
+# flavor with a different version never matches — and variant suffixes
+# (`-jit`) ride the trailing group as before.
+re="^tebako-runtime-$(re_escape "$tbver")-([a-z][a-z0-9.]*-)?$(re_escape "$pin")(-[a-z0-9]+)?-$(re_escape "$plat")\.manifest\.json\$"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
