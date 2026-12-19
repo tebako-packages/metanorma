@@ -627,8 +627,8 @@ the 1.18.6 move in PR #143 was the one-off hand edit this step replaces).
 The SDK pins' provenance is tamatebako/ruby's `versions.yml` (the
 source factory SSOT): it owns each version's upstream tarball url +
 sha256, and the recipe carries the flowed copy per line
-(`build.runtime.lines.<line>.sdk` — 3.3.13 `4cae72e9…`, 4.0.9
-`c3535068…`, both diff-verified against versions.yml).
+(`build.runtime.lines.<line>.sdk` — 3.3.14 `d0438ee2…`, 4.0.10
+`b53eef33…`, both diff-verified against versions.yml).
 
 ### 9.1 The 4.0 closure: a fresh per-line resolution
 
