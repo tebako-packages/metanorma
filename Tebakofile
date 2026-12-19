@@ -16,7 +16,7 @@ build:
   system: gemstage         # stage a GEM_HOME closure with a tebako runtime's own ruby
   runtime:
     engine: ruby
-    tebako: "0.17.24"       # runtime release line (image-era; the pinned CLI
+    tebako: "0.17.25"       # runtime release line (image-era; the pinned CLI
                            # refuses pre-era releases by contract, exit 75).
                            # 0.17.24 is the tebako v2.8.103 link unit's line:
                            # the materialize tier's own book-keeping (the
@@ -179,24 +179,24 @@ build:
                              # conservative chain.
     # The CLI's SDK provisioning (tebako-cli sdk.rs) fetches the patched
     # source tarball per ruby version from THIS source-factory release —
-    # v0.2.40 is the line that first ships the 3.3.13/4.0.9 src (the
-    # runtime line 0.17.6 builds exactly these versions).
+    # v0.2.44 is the line that ships the 3.3.14/4.0.10 src (the runtime
+    # line 0.17.25 builds exactly these versions).
     # (The CLI's built-in default predates them; this pin is the
     # feedstock's SSOT until a product release re-floors the default.)
-    sdk_src_release: "v0.2.40"
+    sdk_src_release: "v0.2.44"
     lines:
       "3.3":
-        version: "3.3.13"
+        version: "3.3.14"
         constraint: "~> 3.3.0"
         sdk:
-          url: "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.13.tar.gz"
-          sha256: "4cae72e971bd1cdb20ca87d299111182417c5276c162de8ead0ab0531426cd61"
+          url: "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.14.tar.gz"
+          sha256: "d0438ee291b0cacaf97c7a71df4c939d7f3265c8c2d1b8ffe27311f71fc680b0"
       "4.0":
-        version: "4.0.9"
+        version: "4.0.10"
         constraint: "~> 4.0.0"
         sdk:
-          url: "https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.9.tar.gz"
-          sha256: "c35350682ff050b79702d57ade4516e7336063f510155d19fb2fb5b3f3909511"
+          url: "https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz"
+          sha256: "b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1"
   # libyaml for psych 5.2.6 (psych ships no precompiled gems and vendors no
   # libyaml; see docs/build-notes.md §3). mac leg: --with-libyaml-source-dir
   # inside the gem build; windows leg: host-built static libyaml + dir_config
@@ -262,7 +262,7 @@ depends:
 tools:
   repo: "tamatebako/tebako"
   release: "v2.8.105"        # the published Latest line: the press gate's
-                             # 3.3.13/4.0.9 support (the v0.17.6 runtime
+                             # 3.3.14/4.0.10 support (the v0.17.25 runtime
                              # line's rubies) + the macOS floor's symbol
                              # gate + the PSGallery registration guard +
                              # the hide/expose PATH axis (tebako#1004) +
