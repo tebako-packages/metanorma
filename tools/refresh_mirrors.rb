@@ -22,7 +22,7 @@
 # refresh-mirrors workflow (scheduled + dispatched), so the two paths can
 # never diverge again.
 #
-#   ruby tools/refresh_mirrors.rb <inkscape-registry.yaml> <xml2rfc-registry.yaml>
+#   ruby tools/refresh_mirrors.rb <inkscape-registry.yaml> <xml2rfc-registry.yaml> <tebako-runtime-ruby-registry.yaml>
 #
 # Env (flowed from tools/pins.rb): JAVA_VERSION, JAVA_TEBAKO,
 # PYTHON_VERSION, PYTHON_TEBAKO. Operates on tpkg-registry.yaml in the
@@ -31,8 +31,10 @@
 require "yaml"
 
 path = "tpkg-registry.yaml"
-inkscape_path = ARGV[0] or abort "NAMED FAILURE: usage: refresh_mirrors.rb <inkscape-registry.yaml> <xml2rfc-registry.yaml>"
-xml2rfc_path = ARGV[1] or abort "NAMED FAILURE: usage: refresh_mirrors.rb <inkscape-registry.yaml> <xml2rfc-registry.yaml>"
+usage = "NAMED FAILURE: usage: refresh_mirrors.rb <inkscape-registry.yaml> <xml2rfc-registry.yaml> <tebako-runtime-ruby-registry.yaml>"
+inkscape_path = ARGV[0] or abort usage
+xml2rfc_path = ARGV[1] or abort usage
+ruby_runtime_path = ARGV[2] or abort usage
 
 reg = YAML.load_file(path)
 
@@ -86,6 +88,43 @@ end
     abort "NAMED FAILURE: provider registry #{mirror_path} carries no #{name} entry"
   existing = reg["payloads"].find { |p| p["name"] == name }
   existing ? reg["payloads"][reg["payloads"].index(existing)] = entry : reg["payloads"] << entry
+end
+
+# The PRIMARY ruby runtime rows (the channel-3 zero-config path, tebako#1265):
+# a real-world `tebako install metanorma` registers only this registry, and
+# the resolver's runtime walk resolves `engine: ruby` from a kind: runtime
+# row whose per-platform `release.ref` names the serving shard
+# (`v<ver>-ruby<line>-<platform>`). The provider registry
+# (tamatebako/tebako-runtime-ruby) is the SSOT; carry the rows for EVERY
+# ruby line the recipe builds (pinned `lang-RUNTIME_TEBAKO` versions) by
+# value, accumulating versions by key like the spawned-runtime entries.
+ruby_provider = YAML.load_file(ruby_runtime_path)
+ruby_entry = ruby_provider["payloads"].find { |p| p["name"] == "ruby" } or
+  abort "NAMED FAILURE: provider registry #{ruby_runtime_path} carries no ruby entry"
+recipe = YAML.load_file("Tebakofile")
+runtime = recipe.fetch("build").fetch("runtime")
+tebako_line = runtime.fetch("tebako")
+wanted = runtime.fetch("lines").values.map { |l| "#{l.fetch('version')}-#{tebako_line}" }
+versions = ruby_entry.fetch("versions").select { |v| wanted.include?(v["version"]) }
+missing = wanted - versions.map { |v| v["version"] }
+abort "NAMED FAILURE: provider ruby entry carries no rows for #{missing.join(', ')}" unless missing.empty?
+existing_ruby = reg["payloads"].find { |p| p["name"] == "ruby" }
+if existing_ruby.nil?
+  reg["payloads"] << {
+    "name" => "ruby",
+    "kind" => "runtime",
+    "engine" => "ruby",
+    "implementation" => ruby_entry["implementation"] || "mri",
+    "versions" => versions,
+  }
+else
+  existing_ruby["kind"] = "runtime"
+  existing_ruby["engine"] = "ruby"
+  existing_ruby["implementation"] = ruby_entry["implementation"] || "mri"
+  versions.each do |v|
+    slot = existing_ruby["versions"].find { |ev| ev["version"] == v["version"] }
+    slot ? existing_ruby["versions"][existing_ruby["versions"].index(slot)] = v : existing_ruby["versions"] << v
+  end
 end
 
 File.write(path, reg.to_yaml)
