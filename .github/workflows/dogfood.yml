@@ -155,7 +155,7 @@ jobs:
         run: |
           set -euo pipefail
           mirror="${{ runner.temp }}/dogfood-mirror"
-          mkdir -p "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO"
+          mkdir -p "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO" "$mirror/v$RUNTIME_TEBAKO"
           # Both spawned-runtime factories publish the shard model
           # (per-stem manifest shards + per-asset .sha256 sidecars; the
           # monolithic manifest.json / SHA256SUMS.txt are gone): stage +
@@ -171,7 +171,15 @@ jobs:
             "$JAVA_RELEASES_BASE" "$JAVA_TEBAKO" "$JAVA_VERSION" "${{ matrix.plat }}"
           tools/stage_spawned_mirror "$mirror/v$PYTHON_TEBAKO" \
             "$PYTHON_RELEASES_BASE" "$PYTHON_TEBAKO" "$PYTHON_VERSION" "${{ matrix.plat }}"
-          ls -l "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO"
+          # The primary ruby runtime pref is in the same install step's
+          # mirror scope: without its staging the shim's mirror channel
+          # names a missing v<tebako> index (exit 75). The ruby factory is
+          # multi-line-sharded per (line x platform); the tool probes that
+          # tag grammar.
+          tools/stage_spawned_mirror "$mirror/v$RUNTIME_TEBAKO" \
+            "https://github.com/tamatebako/tebako-runtime-ruby/releases/download" \
+            "$RUNTIME_TEBAKO" "$RUBY_V" "${{ matrix.plat }}"
+          ls -l "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO" "$mirror/v$RUNTIME_TEBAKO"
 
       - name: Add the closure registries and install metanorma
         # The tebako-packages index (registry-of-registries) is not walked
@@ -361,7 +369,7 @@ jobs:
         run: |
           set -euo pipefail
           mirror="${{ runner.temp }}/dogfood-mirror"
-          mkdir -p "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO"
+          mkdir -p "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO" "$mirror/v$RUNTIME_TEBAKO"
           # Both spawned-runtime factories publish the shard model
           # (per-stem manifest shards + per-asset .sha256 sidecars; the
           # monolithic manifest.json / SHA256SUMS.txt are gone): stage +
@@ -377,7 +385,15 @@ jobs:
             "$JAVA_RELEASES_BASE" "$JAVA_TEBAKO" "$JAVA_VERSION" "${{ matrix.plat }}"
           tools/stage_spawned_mirror "$mirror/v$PYTHON_TEBAKO" \
             "$PYTHON_RELEASES_BASE" "$PYTHON_TEBAKO" "$PYTHON_VERSION" "${{ matrix.plat }}"
-          ls -l "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO"
+          # The primary ruby runtime pref is in the same install step's
+          # mirror scope: without its staging the shim's mirror channel
+          # names a missing v<tebako> index (exit 75). The ruby factory is
+          # multi-line-sharded per (line x platform); the tool probes that
+          # tag grammar.
+          tools/stage_spawned_mirror "$mirror/v$RUNTIME_TEBAKO" \
+            "https://github.com/tamatebako/tebako-runtime-ruby/releases/download" \
+            "$RUNTIME_TEBAKO" "$RUBY_V" "${{ matrix.plat }}"
+          ls -l "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO" "$mirror/v$RUNTIME_TEBAKO"
 
       - name: Install CLI, add registry, install metanorma, exec version
         # Same runtime-edge wiring as the full leg: the spawned edges
@@ -488,7 +504,7 @@ jobs:
         run: |
           set -euo pipefail
           mirror="${{ runner.temp }}/dogfood-mirror"
-          mkdir -p "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO"
+          mkdir -p "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO" "$mirror/v$RUNTIME_TEBAKO"
           # Both spawned-runtime factories publish the shard model
           # (per-stem manifest shards + per-asset .sha256 sidecars; the
           # monolithic manifest.json / SHA256SUMS.txt are gone): stage +
@@ -504,7 +520,15 @@ jobs:
             "$JAVA_RELEASES_BASE" "$JAVA_TEBAKO" "$JAVA_VERSION" "${{ matrix.plat }}"
           tools/stage_spawned_mirror "$mirror/v$PYTHON_TEBAKO" \
             "$PYTHON_RELEASES_BASE" "$PYTHON_TEBAKO" "$PYTHON_VERSION" "${{ matrix.plat }}"
-          ls -l "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO"
+          # The primary ruby runtime pref is in the same install step's
+          # mirror scope: without its staging the shim's mirror channel
+          # names a missing v<tebako> index (exit 75). The ruby factory is
+          # multi-line-sharded per (line x platform); the tool probes that
+          # tag grammar.
+          tools/stage_spawned_mirror "$mirror/v$RUNTIME_TEBAKO" \
+            "https://github.com/tamatebako/tebako-runtime-ruby/releases/download" \
+            "$RUNTIME_TEBAKO" "$RUBY_V" "${{ matrix.plat }}"
+          ls -l "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO" "$mirror/v$RUNTIME_TEBAKO"
 
       - name: Install CLI, add registry, install the 3.3 flavor
         # Same wiring as the slim leg (the spawned-edge prefs + the

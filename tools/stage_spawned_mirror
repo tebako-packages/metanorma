@@ -55,10 +55,27 @@ repo=$(sed -E 's|.*/github\.com/([^/]+/[^/]+)/releases/download|\1|' <<< "$base"
 [ -n "$repo" ] || fail "cannot derive the owner/repo from releases base: $base"
 
 mkdir -p "$dest"
-gh release view "v$tbver" --repo "$repo" --json assets --jq '.assets[].name' > "$work/listing" \
-  || fail "cannot enumerate $repo release v$tbver"
+# The release-tag candidates: the monolithic v<tbver> tag (java/python
+# factories), then a multi-line sharded factory's per-(line x platform) /
+# per-line tags (tebako-runtime-ruby#464: the dual-signature asset set
+# crosses GitHub's 1000-asset release cap, so the ruby runtime lives under
+# v<ver>-ruby<line>-<platform>).
+line=$(printf '%s' "$pin" | cut -d. -f1,2)
+# The release tag's platform segment is the PLATFORM FAMILY (macos,
+# linux-gnu, linux-musl, windows), while the asset-platform spelling
+# carries the arch (macos-arm64, linux-gnu-x86_64, ...).
+plat_family=$(printf '%s' "$plat" | sed -E 's/^(macos|linux-gnu|linux-musl|windows)-.*/\1/')
+tag=""
+for cand in "v$tbver" "v$tbver-ruby$line-$plat_family" "v$tbver-ruby$line"; do
+  if gh release view "$cand" --repo "$repo" --json assets --jq '.assets[].name' > "$work/listing" 2>/dev/null \
+     && grep -Eq "$re" "$work/listing"; then
+    tag=$cand
+    break
+  fi
+done
+[ -n "$tag" ] || fail "no shard on $repo matches pin $pin (+ variants) on $plat (tried v$tbver, v$tbver-ruby$line-$plat_family, v$tbver-ruby$line)"
 grep -E "$re" "$work/listing" > "$work/shards" || true
-[ -s "$work/shards" ] || fail "no shard on $repo v$tbver matches pin $pin (+ variants) on $plat"
+[ -s "$work/shards" ] || fail "no shard on $repo $tag matches pin $pin (+ variants) on $plat"
 
 sums() { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; }
 
@@ -74,9 +91,9 @@ while IFS= read -r shard; do
   # staging list had here. The .asc names are listed-driven, never
   # assumed: an unsigned release (no .asc assets at all) stages its
   # bytes exactly as before.
-  for f in "$stem" "$stem.tfs" "$stem.sha256" "$stem.tfs.sha256" "$shard" "$stem.asc" "$stem.tfs.asc" "$shard.asc"; do
+  for f in "$stem" "$stem.tfs" "$stem.sha256" "$stem.tfs.sha256" "$stem.tfs.blksum.json" "$stem.tfs.blksum.json.sha256" "$shard" "$stem.asc" "$stem.tfs.asc" "$shard.asc"; do
     grep -qx "$f" "$work/listing" || continue
-    curl -sL --fail -o "$dest/$f" "$base/v$tbver/$f" || fail "fetch failed: $base/v$tbver/$f"
+    curl -sL --fail -o "$dest/$f" "$base/$tag/$f" || fail "fetch failed: $base/$tag/$f"
   done
   (
     cd "$dest"
@@ -108,4 +125,4 @@ jq -s 'sort_by(.filename)' "${manifest_inputs[@]}" > "$work/manifest.json"
 [ "$(jq length "$work/manifest.json")" -gt 0 ] || fail "derived manifest is empty for pin $pin on $plat"
 mv "$work/manifest.json" "$dest/manifest.json"
 mv "$work/SHA256SUMS.txt" "$dest/SHA256SUMS.txt"
-echo "staged $(jq length "$dest/manifest.json") package(s) for pin $pin on $plat from $repo v$tbver (shard model)"
+echo "staged $(jq length "$dest/manifest.json") package(s) for pin $pin on $plat from $repo $tag (shard model)"
