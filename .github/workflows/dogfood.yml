@@ -573,9 +573,7 @@ jobs:
           TEBAKO_RUNTIME_MIRROR="file://${{ runner.temp }}/dogfood-mirror" tebako install "metanorma@$PAYLOAD_VERSION"
 
       - name: ABI guard — the 3.3 flavor refuses a 4.0-line runtime
-        # Force the wrong ABI line BEFORE any 3.3 runtime is cached (the
-        # install pre-stages only the spawned java/python runtimes): pin
-        # the ruby runtime preference to the default (4.0) line —
+        # Pin the ruby runtime preference to the default (4.0) line —
         # recipe-sourced via pins.rb — and dispatch the 3.3 flavor with
         # TEBAKO_OFFLINE=1 so no download can rescue the resolution. The
         # pref-vs-constraint conflict must produce the shim's named ABI
@@ -583,11 +581,13 @@ jobs:
         # The prose is the PRODUCT's — tebako-shim exits 69 with
         #   runtime preference ruby@<pin> does not satisfy "<constraint>": …
         #     re-pin the preference … or rebuild the payload against a newer ABI line
-        # so assert that wording, not a spec paraphrase. (A cached
-        # compatible runtime wins over the preference — observed locally —
-        # which is why this step must precede the version step.) The config
-        # rides a save/restore so the version step runs with the
-        # recipe-pinned 3.3-line pref.
+        # so assert that wording, not a spec paraphrase.
+        # `tebako install` pre-stages the payload's primary ruby runtime
+        # too (the config pref rides the same install-time mirror), and a
+        # cached compatible runtime wins over the preference — so the
+        # cached 3.3 runtime is set aside for the probe and restored
+        # before the version step. The config rides a save/restore so the
+        # version step runs with the recipe-pinned 3.3-line pref.
         run: |
           set -euo pipefail
           eval "$(ruby tools/pins.rb macos-arm64 --ruby-line 4.0 | grep -E '^export (RUBY_V|RUNTIME_TEBAKO)=')"
@@ -597,12 +597,20 @@ jobs:
           # a second `ruby:` key is a YAML duplicate (fail-closed parse)
           awk '/^  ruby:$/{skip=3} skip>0{skip--; next} {print}' "$cfg" > "$cfg.swap" && mv "$cfg.swap" "$cfg"
           printf '  ruby:\n    version: "%s"\n    tebako: "%s"\n' "$RUBY_V" "$RUNTIME_TEBAKO" >> "$cfg"
+          saved="$RUNNER_TEMP/ruby33-runtime.saved"
+          rm -rf "$saved"; mkdir -p "$saved"
+          for d in "$HOME"/.tebako/runtimes/ruby-3.3.*; do
+            [ -e "$d" ] && mv "$d" "$saved/"
+          done
           export PATH="$HOME/.tebako/shims:$PATH"
           set +e
           TEBAKO_OFFLINE=1 TEBAKO_METANORMA_VERSION="$PAYLOAD_VERSION" metanorma version > "$RUNNER_TEMP/abi-guard.log" 2>&1
           rc=$?
           set -e
           cp "$RUNNER_TEMP/config.yaml.bak" "$cfg"
+          for d in "$saved"/*; do
+            [ -e "$d" ] && mv "$d" "$HOME/.tebako/runtimes/"
+          done
           cat "$RUNNER_TEMP/abi-guard.log"
           [ "$rc" -ne 0 ] || { echo "FAIL: the 3.3 flavor RAN with a 4.0-line runtime preference — the ABI guard is broken"; exit 1; }
           grep -qF "runtime preference ruby@$RUBY_V does not satisfy" "$RUNNER_TEMP/abi-guard.log" \
