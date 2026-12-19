@@ -91,7 +91,7 @@ while IFS= read -r shard; do
   # staging list had here. The .asc names are listed-driven, never
   # assumed: an unsigned release (no .asc assets at all) stages its
   # bytes exactly as before.
-  for f in "$stem" "$stem.tfs" "$stem.sha256" "$stem.tfs.sha256" "$stem.tfs.blksum.json" "$stem.tfs.blksum.json.sha256" "$shard" "$stem.asc" "$stem.tfs.asc" "$shard.asc"; do
+  for f in "$stem" "$stem.tfs" "$stem.sha256" "$stem.tfs.sha256" "$shard" "$stem.asc" "$stem.tfs.asc" "$shard.asc"; do
     grep -qx "$f" "$work/listing" || continue
     curl -sL --fail -o "$dest/$f" "$base/$tag/$f" || fail "fetch failed: $base/$tag/$f"
   done
