@@ -241,17 +241,30 @@ case "$TRIPLET" in
     # SSOT for the facet name). Bundle era: the members (exe, env image,
     # dll) ride one <stem>.tar.gz per spec 36; per-file assets are no
     # longer published.
-    RT_RELEASE_URL="https://github.com/tamatebako/tebako-runtime-ruby/releases/download/v$TEBAKO_VERSION"
     RT_ASSET="tebako-runtime-$TEBAKO_VERSION-ruby-$RUBY_V-$RT_PLATFORM"
     mkdir -p "$RT_DIR"
+    # The release object caps at 1000 assets: a multi-line runtime release
+    # shards per (line x platform) — v<ver>-ruby<line>-windows — while a
+    # single-line/unsharded release lives under v<ver> (tebako-runtime-ruby
+    # #464). Probe the same candidate order the product resolver tries:
+    # line x platform → line → version, accepting the first whose shard
+    # carries the dll facet.
+    RT_RELEASES_BASE="https://github.com/tamatebako/tebako-runtime-ruby/releases/download"
+    RT_RELEASE_URL=""
+    for tag in "v$TEBAKO_VERSION-ruby$RUBY_LINE-windows" "v$TEBAKO_VERSION-ruby$RUBY_LINE" "v$TEBAKO_VERSION"; do
+      if curl -sfL -o "$WORK/shard.json" "$RT_RELEASES_BASE/$tag/$RT_ASSET.manifest.json" \
+         && grep -q '"dll"' "$WORK/shard.json"; then
+        RT_RELEASE_URL="$RT_RELEASES_BASE/$tag"
+        break
+      fi
+    done
+    [ -n "$RT_RELEASE_URL" ] \
+      || { echo "no dll facet in shard $RT_ASSET.manifest.json (or the shard 404'd; tried v$TEBAKO_VERSION-ruby$RUBY_LINE-windows, v$TEBAKO_VERSION-ruby$RUBY_LINE, v$TEBAKO_VERSION)"; exit 1; }
     # The shard model: the per-stem <stem>.manifest.json is the SSOT for
     # the facet's install name AND the bundle's sha256 pin; the bundle's
     # .sha256 sidecar cross-checks the shard, the fetched bytes check
     # against the sidecar, and the bundle's own SHA256SUMS (anchored by
     # the bundle pin) pins every member.
-    curl -sL -o "$WORK/shard.json" "$RT_RELEASE_URL/$RT_ASSET.manifest.json"
-    grep -q '"dll"' "$WORK/shard.json" \
-      || { echo "no dll facet in shard $RT_ASSET.manifest.json (or the shard 404'd)"; exit 1; }
     # The facet's install name follows the factory's rubyinstaller-style
     # ABI rule (3.3.12 -> x64-ucrt-ruby330.dll) — derived, then asserted
     # against the shard's dll.install_as (the SSOT) so a convention change
