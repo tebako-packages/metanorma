@@ -60,9 +60,11 @@ jobs:
             https://raw.githubusercontent.com/tebako-packages/inkscape/main/tpkg-registry.yaml
           curl -fsSL -o "$RUNNER_TEMP/registry-xml2rfc.yaml" \
             https://raw.githubusercontent.com/tebako-packages/xml2rfc/main/tpkg-registry.yaml
+          curl -fsSL -o "$RUNNER_TEMP/registry-tebako-runtime-ruby.yaml" \
+            https://raw.githubusercontent.com/tamatebako/tebako-runtime-ruby/main/tpkg-registry.yaml
 
       - name: Re-render the mirror rows
-        run: ruby tools/refresh_mirrors.rb "$RUNNER_TEMP/registry-inkscape.yaml" "$RUNNER_TEMP/registry-xml2rfc.yaml"
+        run: ruby tools/refresh_mirrors.rb "$RUNNER_TEMP/registry-inkscape.yaml" "$RUNNER_TEMP/registry-xml2rfc.yaml" "$RUNNER_TEMP/registry-tebako-runtime-ruby.yaml"
 
       - name: Land the drift by bot PR (or nothing when current)
         env:

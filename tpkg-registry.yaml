@@ -2899,3 +2899,151 @@ payloads:
     entrypoints:
     - xml2rfc
   default: 3.34.0
+- name: ruby
+  kind: runtime
+  engine: ruby
+  implementation: mri
+  versions:
+  - version: 3.3.14-0.17.25
+    platforms:
+      aarch64-linux-gnu:
+        artifact: tebako-runtime-0.17.25-ruby-3.3.14-linux-gnu-arm64
+        sha256: 8108f0555685b165f3113a45479420ec07c611a9700f8dacdb0d68365f0e3654
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby3.3-linux-gnu
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-3.3.14-linux-gnu-arm64.tfs.blksum.json
+          sha256: 444389411b5f1e55e760b0bbfcdc3926d2c090dd325e88515ee27d605a047dbc
+        abi: aarch64-linux
+      aarch64-linux-musl:
+        artifact: tebako-runtime-0.17.25-ruby-3.3.14-linux-musl-arm64
+        sha256: e92d4f4d73772717c8ed2f28c2da5b21fb189cb6b010c2cfdb7b59c414c03be9
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby3.3-linux-musl
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-3.3.14-linux-musl-arm64.tfs.blksum.json
+          sha256: c0a002497f7eca8786322815f188eebcf4697bd91242c99b239ac2f670643e00
+        abi: aarch64-linux-musl
+      aarch64-macos:
+        artifact: tebako-runtime-0.17.25-ruby-3.3.14-macos-arm64
+        sha256: 0a92373e5a8478a156d814f0831976a05818a4408aa5c5e5ae7395aa1736f7a7
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby3.3-macos
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-3.3.14-macos-arm64.tfs.blksum.json
+          sha256: 2baee2cbb949e57d5ece368c88ce4559780d2d8a1854d6748dcfd912d0d08ba2
+        abi: arm64-darwin-23
+      x86_64-linux-gnu:
+        artifact: tebako-runtime-0.17.25-ruby-3.3.14-linux-gnu-x86_64
+        sha256: 421ba1f3eb478f43024b4440338f6a9fd99c05f63a4239a7a12dc3d4dee00a3b
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby3.3-linux-gnu
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-3.3.14-linux-gnu-x86_64.tfs.blksum.json
+          sha256: 5e1f12c2416db0fcd30cfdc9b07819ccd605905430d31892f87b52a18f516e55
+        abi: x86_64-linux
+      x86_64-linux-musl:
+        artifact: tebako-runtime-0.17.25-ruby-3.3.14-linux-musl-x86_64
+        sha256: c7d9da597355a376a97b27028ebe65ea9e5fd3c4718f802893a46fc262f9e966
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby3.3-linux-musl
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-3.3.14-linux-musl-x86_64.tfs.blksum.json
+          sha256: 741209f8300c11dfb0c1602212552e2ad46ac486cf910a735f47ad8206d484fd
+        abi: x86_64-linux-musl
+      x86_64-macos:
+        artifact: tebako-runtime-0.17.25-ruby-3.3.14-macos-x86_64
+        sha256: 61b812e6f6941100f60c23e1cb4dcfee00cd28e18c3202fd350298e00413f19a
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby3.3-macos
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-3.3.14-macos-x86_64.tfs.blksum.json
+          sha256: 1c369e5f79a5296b197a02c25670089d1f0f392a2f038d46438ff609e093ab09
+        abi: x86_64-darwin-23
+      x86_64-windows-ucrt:
+        artifact: tebako-runtime-0.17.25-ruby-3.3.14-windows-ucrt64
+        sha256: cf6e782ff47211abbaa3438952b4c7dd3757ca729771703add0ae46d06c703e5
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby3.3-windows
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-3.3.14-windows-ucrt64.tfs.blksum.json
+          sha256: 4603ec4cad109748c8090f7720d0b1e4083ce9a10ffd2f63e9bfd8dcc2ceaa33
+        abi: x64-mingw-ucrt
+    release:
+      ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby3.3-macos
+  - version: 4.0.10-0.17.25
+    platforms:
+      aarch64-linux-gnu:
+        artifact: tebako-runtime-0.17.25-ruby-4.0.10-linux-gnu-arm64
+        sha256: 7c7fe2a924df48dacb31c9cdfce2b509c23d2d2689496805306cccbac1365b55
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby4.0-linux-gnu
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-4.0.10-linux-gnu-arm64.tfs.blksum.json
+          sha256: 38471b935a7d4c74146e52d7b9e4bdb8525df52256a823c73458e5768c511201
+        abi: aarch64-linux
+      aarch64-linux-musl:
+        artifact: tebako-runtime-0.17.25-ruby-4.0.10-linux-musl-arm64
+        sha256: 41c199c52a465327458f1d75d9b07d1ce129f5a05a1ba09b3e546cbbf6940c81
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby4.0-linux-musl
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-4.0.10-linux-musl-arm64.tfs.blksum.json
+          sha256: 663b01aef1d14df6d9d7513636518affafb57e50aae5761a6e02b89dfb6eda10
+        abi: aarch64-linux-musl
+      aarch64-macos:
+        artifact: tebako-runtime-0.17.25-ruby-4.0.10-macos-arm64
+        sha256: 9dbdd17656fb9fb2a11e2ff486b5f18d0392a868037cb82b104aa79c6dfca5b9
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby4.0-macos
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-4.0.10-macos-arm64.tfs.blksum.json
+          sha256: 5f78a139c3261396cfa4d051c139079fc91c05d27ba9b3e092a361ac94cb801d
+        abi: arm64-darwin-23
+      aarch64-windows-ucrt:
+        artifact: tebako-runtime-0.17.25-ruby-4.0.10-windows-ucrt-arm64
+        sha256: fdc789dfb89018a0cb68d46f2079c54592eb38e4871dc1ea87c0336b8441fb71
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby4.0-windows
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-4.0.10-windows-ucrt-arm64.tfs.blksum.json
+          sha256: 99ea458535e483ba9ad873d64d1ef097860d53c765ef2cba8028a4d9ad6ef155
+        abi: aarch64-mingw-ucrt
+      x86_64-linux-gnu:
+        artifact: tebako-runtime-0.17.25-ruby-4.0.10-linux-gnu-x86_64
+        sha256: d5934a88a4113415912072289b1fe9786369259011ac23d8be79a05fe92e514a
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby4.0-linux-gnu
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-4.0.10-linux-gnu-x86_64.tfs.blksum.json
+          sha256: 29d90ab15646e84763238a43d2463732b51e47861b77dd4c97cced2ad5ffe452
+        abi: x86_64-linux
+      x86_64-linux-musl:
+        artifact: tebako-runtime-0.17.25-ruby-4.0.10-linux-musl-x86_64
+        sha256: b2e1c9070a692cef7d99d9b43681eea8a7711fc721700ec85224e6709e0dafa7
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby4.0-linux-musl
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-4.0.10-linux-musl-x86_64.tfs.blksum.json
+          sha256: d837963457402f4c51277d8972c81ba2771c89c6ada15266bd90c33f9e022848
+        abi: x86_64-linux-musl
+      x86_64-macos:
+        artifact: tebako-runtime-0.17.25-ruby-4.0.10-macos-x86_64
+        sha256: 556637393506db00e13357ee9df5773c268fd0409440da75f1056b4504699d83
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby4.0-macos
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-4.0.10-macos-x86_64.tfs.blksum.json
+          sha256: dfacffe6b50b976fc6c26f1c458c8b5bb106918fa39fa87dbfa044f32e5f1f40
+        abi: x86_64-darwin-23
+      x86_64-windows-ucrt:
+        artifact: tebako-runtime-0.17.25-ruby-4.0.10-windows-ucrt64
+        sha256: 0a912f38f004207bfc79321f7658b529e7eee0d840c8b465d2fa4aedda61e7d3
+        release:
+          ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby4.0-windows
+        blksum:
+          filename: tebako-runtime-0.17.25-ruby-4.0.10-windows-ucrt64.tfs.blksum.json
+          sha256: 529fb130c0d0d21ee3335be449cf48cdda54adebe83e22158523264158b8a16f
+        abi: x64-mingw-ucrt
+    release:
+      ref: tfs:github:tamatebako/tebako-runtime-ruby:v0.17.25-ruby4.0-macos

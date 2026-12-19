@@ -1502,13 +1502,16 @@ jobs:
             https://raw.githubusercontent.com/tebako-packages/inkscape/main/tpkg-registry.yaml
           curl -fsSL -o "$RUNNER_TEMP/registry-xml2rfc.yaml" \
             https://raw.githubusercontent.com/tebako-packages/xml2rfc/main/tpkg-registry.yaml
+          curl -fsSL -o "$RUNNER_TEMP/registry-tebako-runtime-ruby.yaml" \
+            https://raw.githubusercontent.com/tamatebako/tebako-runtime-ruby/main/tpkg-registry.yaml
           # The render lives in tools/refresh_mirrors.rb — the SAME tool
           # the refresh-mirrors workflow runs between publishes, so this
           # job and that workflow can never diverge (the 2026-09-29
           # inkscape 1.4.3-4 ↔ 1.4.3-5 staleness class).
           ruby tools/refresh_mirrors.rb \
             "$RUNNER_TEMP/registry-inkscape.yaml" \
-            "$RUNNER_TEMP/registry-xml2rfc.yaml"
+            "$RUNNER_TEMP/registry-xml2rfc.yaml" \
+            "$RUNNER_TEMP/registry-tebako-runtime-ruby.yaml"
       # The extension-slice dedup source (spec 03 §2.8): each leg's build
       # generated closure-<version>-<platform>.json (the staged gem
       # inventory) into its dist artifact; flavor feedstocks fetch the
