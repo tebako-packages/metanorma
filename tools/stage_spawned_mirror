@@ -106,7 +106,7 @@ while IFS= read -r shard; do
   # staging list had here. The .asc names are listed-driven, never
   # assumed: an unsigned release (no .asc assets at all) stages its
   # bytes exactly as before.
-  for f in "$exe" "$stem.tfs" "$exe.sha256" "$stem.tfs.sha256" "$shard" "$exe.asc" "$stem.tfs.asc" "$shard.asc"; do
+  for f in "$exe" "$stem.tfs" "$stem.dll" "$exe.sha256" "$stem.tfs.sha256" "$stem.dll.sha256" "$shard" "$exe.asc" "$stem.tfs.asc" "$stem.dll.asc" "$shard.asc"; do
     grep -qx "$f" "$work/listing" || continue
     curl -sL --fail -o "$dest/$f" "$base/$tag/$f" || fail "fetch failed: $base/$tag/$f"
   done
@@ -114,6 +114,16 @@ while IFS= read -r shard; do
     cd "$dest"
     sums < "$exe.sha256"
     sums < "$stem.tfs.sha256"
+    dll=$(jq -r '.dll.filename // empty' "$shard" | cr)
+    if [ -n "$dll" ]; then
+      # The Windows facet: the shard declares the dll the exe loads
+      # beside it; a mirror without the declared facet is uninstallable.
+      [ -f "$dll" ] || { echo "::error::$shard declares dll $dll but the mirror does not carry it"; exit 1; }
+      [ -f "$dll.sha256" ] || { echo "::error::$shard declares dll $dll but its .sha256 sidecar did not stage"; exit 1; }
+      sums < "$dll.sha256"
+      [ "$(jq -r '.dll.sha256 // empty' "$shard" | cr)" = "$(cut -d' ' -f1 "$dll.sha256" | cr)" ] \
+        || { echo "::error::$shard: dll digest disagrees with the sidecar"; exit 1; }
+    fi
     # sidecar ↔ shard digest parity (a renamed/mismatched shard is a
     # named failure, never a silent skew)
     [ "$(jq -r '.sha256' "$shard" | cr)" = "$(cut -d' ' -f1 "$exe.sha256" | cr)" ] \
@@ -124,12 +134,15 @@ while IFS= read -r shard; do
       || { echo "::error::$shard: filename field disagrees with the exe asset ($exe)"; exit 1; }
     # declared ↔ staged (spec 09 §4's refusal, caught at stage time):
     # a signature the shard DECLARES must have landed in the mirror.
-    for declared in $(jq -r '.signature.asc // empty, .image.signature.asc // empty' "$shard" | cr); do
+    for declared in $(jq -r '.signature.asc // empty, .image.signature.asc // empty, .dll.signature.asc // empty' "$shard" | cr); do
       [ -f "$declared" ] \
         || { echo "::error::$shard declares signature $declared but the mirror does not carry it"; exit 1; }
     done
   )
   cat "$dest/$exe.sha256" "$dest/$stem.tfs.sha256" >> "$work/SHA256SUMS.txt"
+  if [ -f "$dest/$stem.dll.sha256" ]; then
+    cat "$dest/$stem.dll.sha256" >> "$work/SHA256SUMS.txt"
+  fi
 done < "$work/shards"
 
 # The trimmed monoliths, derived consumer-side: each shard IS its
