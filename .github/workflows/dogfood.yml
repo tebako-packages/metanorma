@@ -368,7 +368,10 @@ jobs:
           head -c 5 "$pdf" | grep -q '%PDF-' && echo "PDF magic OK: $pdf"
 
       - name: Tight-jail variant (input dir rw, everything else denied)
-        timeout-minutes: 15
+        # The jailed version sweep observed 3.5 min (macOS), 4-12.5 min
+        # (Linux runners) and 4.5 min (Windows) — cap well above the tail
+        # so a slow runner never fails the nightly.
+        timeout-minutes: 30
         # The jail grammar (spec 08 §1): "deny; <host>:<mount>:rw" — the
         # working directory bound rw, every other host path denied. Boot
         # under the jail + a version print proves enforcement installs and
