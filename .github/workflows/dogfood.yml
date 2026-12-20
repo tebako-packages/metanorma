@@ -107,7 +107,15 @@ jobs:
       # upstream.version) — the workflow carries no literals.
       - name: Read the pins (Tebakofile is the SSOT)
         run: |
+          set -euo pipefail
           ruby tools/pins.rb --release-only >> "$GITHUB_ENV"
+          # The store root is platform-shaped (windows: %LOCALAPPDATA%\\tebako,
+          # POSIX: $HOME/.tebako — the tebako-home resolution grammar).
+          store="$HOME/.tebako"
+          if command -v cygpath >/dev/null 2>&1 && [ -n "${LOCALAPPDATA:-}" ]; then
+            store="$(cygpath -u "$LOCALAPPDATA")/tebako"
+          fi
+          echo "TEBAKO_STORE_DIR=$store" >> "$GITHUB_ENV"
 
       - name: Install the tebako CLI from the release (SHA256SUMS-verified)
         # Nothing tebako-related is on this bare runner: no runtime, no
@@ -244,8 +252,9 @@ jobs:
           fi
           export TEBAKO_RUNTIME_MIRROR="$mirror_url"
           tebako add-registry tfs:github:tebako-packages/metanorma
+          mkdir -p "$TEBAKO_STORE_DIR"
           printf 'runtimes:\n  java:\n    version: "%s"\n    tebako: "%s"\n  python:\n    version: "%s"\n    tebako: "%s"\n  ruby:\n    version: "%s"\n    tebako: "%s"\n' \
-            "$JAVA_VERSION" "$JAVA_TEBAKO" "$PYTHON_VERSION" "$PYTHON_TEBAKO" "$RUBY_V" "$RUNTIME_TEBAKO" >> "$HOME/.tebako/config.yaml"
+            "$JAVA_VERSION" "$JAVA_TEBAKO" "$PYTHON_VERSION" "$PYTHON_TEBAKO" "$RUBY_V" "$RUNTIME_TEBAKO" >> "$TEBAKO_STORE_DIR/config.yaml"
           tebako install "metanorma@$PKG_VERSION"
 
       - name: Assert the store holds exactly one of each closure payload
@@ -258,7 +267,7 @@ jobs:
         # the post-first-run step asserts it.
         run: |
           set -euo pipefail
-          store="$HOME/.tebako"
+          store="$TEBAKO_STORE_DIR"
           for payload in metanorma xml2rfc; do
             n=$(ls "$store/payloads/$payload"/*.tfs 2>/dev/null | wc -l | tr -d ' ' || true)
             echo "$payload images in store: $n"
@@ -275,7 +284,7 @@ jobs:
         # Exe + env image + trust markers, and the image is read-only (0444).
         run: |
           set -euo pipefail
-          store="$HOME/.tebako"
+          store="$TEBAKO_STORE_DIR"
           ls -la "$store/runtimes" || true
           for engine in java python; do
             n=$(ls -d "$store"/runtimes/$engine-* 2>/dev/null | wc -l | tr -d ' ' || true)
@@ -289,7 +298,7 @@ jobs:
         run: |
           set -euo pipefail
           tebako-shim install-shell --shell bash || true
-          shims="$HOME/.tebako/shims"
+          shims="$TEBAKO_STORE_DIR/shims"
           if command -v cygpath >/dev/null 2>&1; then
             shims="$(cygpath -w "$shims")"
           fi
@@ -311,7 +320,7 @@ jobs:
         # install.
         run: |
           set -euo pipefail
-          store="$HOME/.tebako"
+          store="$TEBAKO_STORE_DIR"
           n_rt=$(ls "$store/runtimes" | wc -l | tr -d ' ')
           ls -la "$store/runtimes"
           [ "$n_rt" = "3" ] || { echo "FAIL: $n_rt runtime dirs (expected 3: ruby + java + python)"; exit 1; }
