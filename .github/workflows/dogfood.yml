@@ -13,11 +13,12 @@ name: dogfood
 #     the default-published gate below; skips loudly pre-publish).
 #   x86_64-linux-gnu — same gate (the recipe's linux leg publishes with
 #     the mac leg; the build-notes expect no new machinery).
-#   x86_64-windows-ucrt — joins when the windows payload publishes. The
-#     native-extension question is ANSWERED: the 0.16.4 runtime line ships
-#     the ruby DLL facet + the loader interpose / library_aliases (spec 22
-#     phase W2) and the build-payload windows boot smoke is now ENFORCED
-#     against it (tools/smoke_verdict flipped fail-closed).
+#   x86_64-windows-ucrt — ACTIVE: the windows payload builds, presses and
+#     publishes (dual ruby lines), runtime 0.17.25 ships the Windows shard,
+#     and this leg is the bare-runner install + ISO compile + tight-jail
+#     proof on windows (tebako-packages/metanorma#255). The job runs in
+#     Git Bash (job-level shell: bash); the CLI assets carry the .exe
+#     suffix and PATH entries are emitted in Windows spelling.
 #
 # The ruby axis: the dogfood-ruby33 job below is the 3.3
 # flavor's slim proof — install metanorma@1.17.0-ruby3.3 fresh, run
@@ -94,8 +95,11 @@ jobs:
         include:
           - { triplet: aarch64-macos, os: macos-15, plat: macos-arm64 }
           - { triplet: x86_64-linux-gnu, os: ubuntu-24.04, plat: linux-gnu-x86_64 }
-          # - { triplet: x86_64-windows-ucrt, os: windows-latest, plat: windows-ucrt64 } # windows payload publish first (see header)
+          - { triplet: x86_64-windows-ucrt, os: windows-latest, plat: windows-ucrt64 }
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -115,8 +119,14 @@ jobs:
         run: |
           set -euo pipefail
           base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
-          mkdir -p "$RUNNER_TEMP/tebako-bin"
-          cd "$RUNNER_TEMP/tebako-bin"
+          if command -v cygpath >/dev/null 2>&1; then
+            runner_temp="$(cygpath -u "$RUNNER_TEMP")"
+          else
+            runner_temp="$RUNNER_TEMP"
+          fi
+          bindir="$runner_temp/tebako-bin"
+          mkdir -p "$bindir"
+          cd "$bindir"
           curl -sSfLO "$base/SHA256SUMS"
           # One verifier for the step, chosen up front: a `sha256sum ||
           # shasum` fallback re-reads an stdin the first tool consumed.
@@ -125,8 +135,12 @@ jobs:
           else
             sums() { shasum -a 256 -c -; }
           fi
+          # Windows assets carry the .exe suffix (tools/pins.rb names the
+          # same spelling); the binaries are invoked through the .exe name
+          # the shell resolves from PATH.
+          if [ "${{ matrix.plat }}" = "windows-ucrt64" ]; then ext=".exe"; else ext=""; fi
           for tool in tebako tebako-shim; do
-            asset="$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}"
+            asset="$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}$ext"
             curl -sSfLO "$base/$asset"
             # Exactly the asset's own line: SHA256SUMS also lists each
             # tool's .cdx.json SBOM sidecar, which this step never
@@ -134,11 +148,18 @@ jobs:
             line="$(awk -v f="$asset" '$2 == f' SHA256SUMS)"
             [ -n "$line" ] || { echo "no SHA256SUMS line for $asset"; exit 1; }
             printf '%s\n' "$line" | sums
-            mv "$asset" "$tool"
-            chmod 755 "$tool"
-            ln -s "$PWD/$tool" "/usr/local/bin/$tool" 2>/dev/null \
-              || sudo ln -s "$PWD/$tool" "/usr/local/bin/$tool"
+            mv "$asset" "$tool$ext"
+            if [ -z "$ext" ]; then
+              chmod 755 "$tool"
+              ln -s "$PWD/$tool" "/usr/local/bin/$tool" 2>/dev/null \
+                || sudo ln -s "$PWD/$tool" "/usr/local/bin/$tool"
+            fi
           done
+          if [ -n "$ext" ]; then
+            # PATH entries are consumed by the runner's native process
+            # launcher — emit the Windows spelling, never a /c/... POSIX one.
+            cygpath -w "$bindir" >> "$GITHUB_PATH"
+          fi
           tebako --version
 
       - name: Stage the spawned-runtime mirror (java + python legs)
@@ -154,7 +175,12 @@ jobs:
         # build-payload publish job's mirror step).
         run: |
           set -euo pipefail
-          mirror="${{ runner.temp }}/dogfood-mirror"
+          if command -v cygpath >/dev/null 2>&1; then
+            runner_temp="$(cygpath -u "$RUNNER_TEMP")"
+          else
+            runner_temp="$RUNNER_TEMP"
+          fi
+          mirror="$runner_temp/dogfood-mirror"
           mkdir -p "$mirror/v$JAVA_TEBAKO" "$mirror/v$PYTHON_TEBAKO" "$mirror/v$RUNTIME_TEBAKO"
           # Both spawned-runtime factories publish the shard model
           # (per-stem manifest shards + per-asset .sha256 sidecars; the
@@ -206,10 +232,16 @@ jobs:
         # dying on the payload's kind: executable edge ("unknown variant
         # 'executable'"). The dogfood must ride the runtime line the
         # payload is built against.
-        env:
-          TEBAKO_RUNTIME_MIRROR: file://${{ runner.temp }}/dogfood-mirror
         run: |
           set -euo pipefail
+          if command -v cygpath >/dev/null 2>&1; then
+            runner_temp="$(cygpath -u "$RUNNER_TEMP")"
+            mirror_url="file:///$(cygpath -m "$runner_temp/dogfood-mirror")"
+          else
+            runner_temp="$RUNNER_TEMP"
+            mirror_url="file://$runner_temp/dogfood-mirror"
+          fi
+          export TEBAKO_RUNTIME_MIRROR="$mirror_url"
           tebako add-registry tfs:github:tebako-packages/metanorma
           printf 'runtimes:\n  java:\n    version: "%s"\n    tebako: "%s"\n  python:\n    version: "%s"\n    tebako: "%s"\n  ruby:\n    version: "%s"\n    tebako: "%s"\n' \
             "$JAVA_VERSION" "$JAVA_TEBAKO" "$PYTHON_VERSION" "$PYTHON_TEBAKO" "$RUBY_V" "$RUNTIME_TEBAKO" >> "$HOME/.tebako/config.yaml"
@@ -254,8 +286,13 @@ jobs:
 
       - name: Put the shims on PATH
         run: |
+          set -euo pipefail
           tebako-shim install-shell --shell bash || true
-          echo "$HOME/.tebako/shims" >> "$GITHUB_PATH"
+          shims="$HOME/.tebako/shims"
+          if command -v cygpath >/dev/null 2>&1; then
+            shims="$(cygpath -w "$shims")"
+          fi
+          echo "$shims" >> "$GITHUB_PATH"
 
       - name: metanorma new site
         # `new` requires -t (flavor) and -d (doctype); the default template
@@ -333,7 +370,16 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/mn-jail && cp fixtures/site.adoc fixtures/figure.svg /tmp/mn-jail/
           cd /tmp/mn-jail
-          TEBAKO_JAIL="deny;$(pwd):$(pwd):rw" TEBAKO_METANORMA_VERSION="$PKG_VERSION" metanorma version
+          if command -v cygpath >/dev/null 2>&1; then
+            # The grammar splits from the right, so a drive-letter host
+            # path survives; the virtual mount stays colon-free.
+            jail_dir="$(cygpath -m "$(pwd)")"
+            jail_mount="/mn-jail"
+          else
+            jail_dir="$(pwd)"
+            jail_mount="$(pwd)"
+          fi
+          TEBAKO_JAIL="deny;$jail_dir:$jail_mount:rw" TEBAKO_METANORMA_VERSION="$PKG_VERSION" metanorma version
           echo "jail boot OK (deny + cwd:rw)"
 
   dogfood-slim:
