@@ -85,6 +85,18 @@ sums() { sha256sum -c - 2>/dev/null || shasum -a 256 -c -; }
 : > "$work/SHA256SUMS.txt"
 while IFS= read -r shard; do
   stem=${shard%.manifest.json}
+  # The executable's asset name is platform-shaped: POSIX stems are bare
+  # (`<stem>`), and Windows factories split between `<stem>.exe`
+  # (openjdk/python) and the bare `<stem>` (tebako-runtime-ruby) — the
+  # shard's own `filename` field is the authority, so resolve the exe
+  # from what the release actually lists.
+  if grep -qx "$stem.exe" "$work/listing"; then
+    exe="$stem.exe"
+  elif grep -qx "$stem" "$work/listing"; then
+    exe="$stem"
+  else
+    fail "no executable asset for shard $shard in $repo $tag (tried $stem.exe, $stem)"
+  fi
   # The served set: payload bytes + sidecars + the shard + the
   # signatures the release carries. A shard-model release DECLARES
   # per-artifact signatures (spec 13 §2a), and a declared signature
@@ -94,22 +106,22 @@ while IFS= read -r shard; do
   # staging list had here. The .asc names are listed-driven, never
   # assumed: an unsigned release (no .asc assets at all) stages its
   # bytes exactly as before.
-  for f in "$stem" "$stem.tfs" "$stem.sha256" "$stem.tfs.sha256" "$shard" "$stem.asc" "$stem.tfs.asc" "$shard.asc"; do
+  for f in "$exe" "$stem.tfs" "$exe.sha256" "$stem.tfs.sha256" "$shard" "$exe.asc" "$stem.tfs.asc" "$shard.asc"; do
     grep -qx "$f" "$work/listing" || continue
     curl -sL --fail -o "$dest/$f" "$base/$tag/$f" || fail "fetch failed: $base/$tag/$f"
   done
   (
     cd "$dest"
-    sums < "$stem.sha256"
+    sums < "$exe.sha256"
     sums < "$stem.tfs.sha256"
     # sidecar ↔ shard digest parity (a renamed/mismatched shard is a
     # named failure, never a silent skew)
-    [ "$(jq -r '.sha256' "$shard" | cr)" = "$(cut -d' ' -f1 "$stem.sha256" | cr)" ] \
+    [ "$(jq -r '.sha256' "$shard" | cr)" = "$(cut -d' ' -f1 "$exe.sha256" | cr)" ] \
       || { echo "::error::$shard: exe digest disagrees with the sidecar"; exit 1; }
     [ "$(jq -r '.image.sha256' "$shard" | cr)" = "$(cut -d' ' -f1 "$stem.tfs.sha256" | cr)" ] \
       || { echo "::error::$shard: image digest disagrees with the sidecar"; exit 1; }
-    [ "$(jq -r '.filename' "$shard" | cr)" = "$stem" ] \
-      || { echo "::error::$shard: filename field disagrees with the shard name"; exit 1; }
+    [ "$(jq -r '.filename' "$shard" | cr)" = "$exe" ] \
+      || { echo "::error::$shard: filename field disagrees with the exe asset ($exe)"; exit 1; }
     # declared ↔ staged (spec 09 §4's refusal, caught at stage time):
     # a signature the shard DECLARES must have landed in the mirror.
     for declared in $(jq -r '.signature.asc // empty, .image.signature.asc // empty' "$shard" | cr); do
@@ -117,7 +129,7 @@ while IFS= read -r shard; do
         || { echo "::error::$shard declares signature $declared but the mirror does not carry it"; exit 1; }
     done
   )
-  cat "$dest/$stem.sha256" "$dest/$stem.tfs.sha256" >> "$work/SHA256SUMS.txt"
+  cat "$dest/$exe.sha256" "$dest/$stem.tfs.sha256" >> "$work/SHA256SUMS.txt"
 done < "$work/shards"
 
 # The trimmed monoliths, derived consumer-side: each shard IS its
