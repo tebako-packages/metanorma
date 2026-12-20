@@ -26,7 +26,9 @@ no external graphics binary.
   (all seven triplets, both ruby lines)
 - `tools/` — `build` (stage → image → manifest), `boot_smoke`,
   `smoke_verdict` (the windows leg's pinned exec verdict),
-  `stage_native_manual.rb` (windows native builds),
+  `check_runtime_gems.rb` (the closure/runtime default+bundled gem
+  duplicate-version gate), `check_closure.rb` (the closure exclusion
+  guard), `stage_native_manual.rb` (windows native builds),
   `vendor_siblings.rb` (windows: vendored DLL siblings — zlib1.dll next to
   the payload's libpng16.dll, spec 22 §2.1's importer-dir rule), `resolve_closure` +
   `gen_closure` (re-resolve a new upstream version)

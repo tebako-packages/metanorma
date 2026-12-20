@@ -534,7 +534,8 @@ case "$TRIPLET" in
     rm -rf "$DRIVER"
     mkdir -p "$DRIVER"
     cp "$FEEDSTOCK/tools/stage_app.rb" "$FEEDSTOCK/tools/stage_native_manual.rb" \
-       "$FEEDSTOCK/tools/vendor_siblings.rb" "$DRIVER/"
+       "$FEEDSTOCK/tools/vendor_siblings.rb" \
+       "$FEEDSTOCK/tools/check_runtime_gems.rb" "$DRIVER/"
     DRIVER_IMG="$WORK/stage-driver.tfs"
     rm -f "$DRIVER_IMG"
     "$TFS_CLI" mkimage --format limnifs "$DRIVER" -o "$DRIVER_IMG"
@@ -719,6 +720,31 @@ done < <("$MANIFEST_RUBY" -ryaml -e 'YAML.load_file(ARGV[0]).fetch("provides").f
   "$FEEDSTOCK/manifests/payload.yaml")
 [ "$drift_count" -eq 0 ] || exit 1
 echo "declared commands staged and verified against the closure"
+
+# Closure/runtime gem gate (metanorma#245): no closure gem may duplicate a
+# runtime default/bundled gem at a different version — two visible versions
+# make rubygems list the gem's dependency on every
+# Gem::Specification.reset (the #237 rake warning class). The gate runs
+# inside the line's own runtime ruby so the comparison is against the LIVE
+# runtime's Gem::Specification.default_stubs + bundled gem set (the stubs
+# in its Gem.default_dir), never a guessed list: the deploy-driver shim on
+# POSIX, the driver image on windows (no shim there). The GEM_HOME staging
+# exports are scrubbed on POSIX so the probe sees only the runtime's own
+# gems; the tool also filters by base_dir == Gem.default_dir. Intentional
+# higher-version shadows are the documented allowlist in
+# tools/check_runtime_gems.rb (docs/build-notes.md §18); the remedy for
+# anything else is the #241 shape — pin the closure gem to the runtime's
+# version in tools/closure.Gemfile.
+step "closure/runtime gem shadow gate (runtime default+bundled gems)"
+case "$TRIPLET" in
+  x86_64-windows-ucrt)
+    run_driver /check_runtime_gems.rb "$(winpath "$CLOSURE")"
+    ;;
+  *)
+    env -u GEM_HOME -u GEM_PATH -u GEM_SPEC_CACHE -u RUBYOPT -u BUNDLE_GEMFILE \
+      "$SHIM" "$FEEDSTOCK/tools/check_runtime_gems.rb" "$CLOSURE"
+    ;;
+esac
 cp "$FEEDSTOCK/templates/local/stub.rb" "$PAYLOAD/local/stub.rb"
 
 # --------------------------------------- vendored DLL siblings (windows)

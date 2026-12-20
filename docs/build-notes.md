@@ -1266,3 +1266,64 @@ release monitor's regen hits the `gen_closure` gate and the run fails
 loud with the dependents list; PR #236 (the 1.19.3 bump) closed
 unmerged. Re-evaluate when the remaining lutaml-model dependents move
 (or at metanorma-cli 1.20.0, which subsumes the move wholesale).
+
+## §18 — The closure/runtime gem shadow gate (metanorma#245)
+
+A payload gem that duplicates a gem the runtime already carries as a
+default or bundled gem at a **different version** is the #237 disease:
+rubygems sees two visible versions and lists the gem's dependency on
+every `Gem::Specification.reset` (the `WARN: Unresolved or ambiguous
+specs` block users saw on every `metanorma version` for rake). #241
+fixed the rake instance in `tools/closure.Gemfile`; #245 makes the class
+a build failure instead of a user-visible surprise.
+
+**The gate.** `tools/build` runs `tools/check_runtime_gems.rb` in the
+payload check pass beside the declaration-drift guard, inside the line's
+own runtime ruby — the deploy-driver shim on POSIX (with the staging
+`GEM_HOME`/`GEM_PATH` scrubbed) and the driver image on Windows (no
+shim there). The tool reads the committed closure rows and compares each
+gem's version against the runtime's own default + bundled gem set, read
+from the runtime at build time as `Gem::Specification.default_stubs`
+plus the stubs whose `base_dir == Gem.default_dir` (the default gem dir
+is where Ruby's bundled gems live; host/staged gem dirs are filtered
+out). A closure gem absent from the runtime passes, and one matching
+the runtime's version passes. A match at a different version fails the
+leg with every offending gem in one message and the remedy named per
+gem: **pin the closure gem to the runtime's version** in
+`tools/closure.Gemfile` and re-lock — the #241 shape (e.g. rake 13.3.1
+on the 4.0 line, 13.1.0 on the 3.3 line).
+
+**The allowlist.** Nine higher-version shadows are intentional in the
+current graph — the closure must carry a newer copy because a closure
+edge's requirement exceeds (or the resolver floats past) the runtime's
+copy — and are exempted only by the documented
+`RuntimeGemGuard::SHADOW_ALLOWLIST` in `tools/check_runtime_gems.rb`,
+each with its constraint evidence:
+
+| gem | evidence from the 1.19.2 resolution |
+|-----|-------------------------------------|
+| base64 | down / relaton `~> 0.3` exceed the 3.3-line default 0.2.0 |
+| benchmark | ea `~> 0.5` exceeds the 3.3-line default 0.3.0 |
+| csv | relaton / table_tennis `~> 3.3` exceed the 3.3-line 3.2.8 (4.0-line 3.3.5) |
+| logger | bibtex-ruby `~> 1.7` exceeds the 3.3-line default 1.6.0 |
+| net-http | faraday-net_http `~> 0.5` exceeds the 3.3-line 0.4.1 (resolver floats to 0.10.0) |
+| net-protocol | net-http `>= 0.3.0` exceeds both lines' 0.2.2 |
+| rexml | omnizip `~> 3.4.5` exceeds the runtime 3.4.4 |
+| strscan | rouge 5 `~> 3.1` / liquid `>= 3.1.1` exceed the 3.3-line 3.0.9 (4.0-line 3.1.6) |
+| uri | net-http `>= 0.11.1`; the resolver floats to 1.1.2 above 4.0-line 1.1.1 / 3.3-line 0.13.3 |
+
+The allowlist is fail-closed in three ways: an unlisted duplicate always
+fails; an allowlisted entry exempts only a **higher** closure version (a
+closure gem below the runtime copy still fails); and the OK line names
+every allowlisted shadow it exercised (never a silent exemption).
+`rake` is deliberately absent from the allowlist — the stale
+`rake-13.4.2` rows in the committed 1.19.2 closures (both lines) were
+the gate's first catch. Those rows are pinned to the #241 shape in this
+change: `rake-13.3.1` (sha256 from `/info`) on the 4.0 closures,
+`rake-13.1.0` on the `-ruby3.3` closures — matching the runtime
+default+bundled sets measured from the published runtime images
+(ruby 4.0.9 / 3.3.13, the same sets as the 4.0.10 / 3.3.14 lines the
+recipe pins). A full re-resolution is a separate monitor/roll step; the
+3.3-line closure pin to rake 13.1.0 rests on #241's decision, while
+google-protobuf 4.36.2 still declares `rake ~> 13.3` (worth watching on
+the next roll).
