@@ -368,7 +368,7 @@ jobs:
           head -c 5 "$pdf" | grep -q '%PDF-' && echo "PDF magic OK: $pdf"
 
       - name: Tight-jail variant (input dir rw, everything else denied)
-        timeout-minutes: 6
+        timeout-minutes: 15
         # The jail grammar (spec 08 §1): "deny; <host>:<mount>:rw" — the
         # working directory bound rw, every other host path denied. Boot
         # under the jail + a version print proves enforcement installs and
@@ -390,15 +390,9 @@ jobs:
             jail_dir="$(pwd)"
             jail_mount="$(pwd)"
           fi
-          if [ "${{ matrix.plat }}" = "windows-ucrt64" ]; then
-            # Windows jailed dispatch hangs after the driver boot
-            # (tamatebako/tebako#1282): the unjailed boot is proven by the
-            # line below and the compile above; the tight-jail probe is
-            # skipped with its name until the product issue is fixed.
-            TEBAKO_METANORMA_VERSION="$PKG_VERSION" metanorma version
-            echo "SKIP tight-jail on windows: tamatebako/tebako#1282 (jailed dispatch hangs after driver boot)"
-            exit 0
-          fi
+          # Jailed dispatch is slow on every platform (the 1.19.2 version
+          # print takes ~3-4 min: the gem-spec sweep over jail-checked
+          # reads); the step cap below leaves it room to finish.
           TEBAKO_JAIL="deny;$jail_dir:$jail_mount:rw" TEBAKO_METANORMA_VERSION="$PKG_VERSION" metanorma version
           echo "jail boot OK (deny + cwd:rw)"
 
