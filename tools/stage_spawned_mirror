@@ -32,6 +32,9 @@
 set -euo pipefail
 
 fail() { echo "::error::$1"; exit 1; }
+# Windows-native tools (gh, jq) can emit CRLF; the listing and every
+# comparison below are line/string exact, so strip CR at the boundary.
+cr() { tr -d '\r'; }
 
 [ $# -eq 5 ] || fail "usage: stage_spawned_mirror <dest> <releases-base> <tebako-version> <version-pin> <platform>"
 dest=$1 base=$2 tbver=$3 pin=$4 plat=$5
@@ -67,7 +70,7 @@ line=$(printf '%s' "$pin" | cut -d. -f1,2)
 plat_family=$(printf '%s' "$plat" | sed -E 's/^(macos|linux-gnu|linux-musl|windows)-.*/\1/')
 tag=""
 for cand in "v$tbver" "v$tbver-ruby$line-$plat_family" "v$tbver-ruby$line"; do
-  if gh release view "$cand" --repo "$repo" --json assets --jq '.assets[].name' > "$work/listing" 2>/dev/null \
+  if gh release view "$cand" --repo "$repo" --json assets --jq '.assets[].name' 2>/dev/null | cr > "$work/listing" \
      && grep -Eq "$re" "$work/listing"; then
     tag=$cand
     break
@@ -101,15 +104,15 @@ while IFS= read -r shard; do
     sums < "$stem.tfs.sha256"
     # sidecar ↔ shard digest parity (a renamed/mismatched shard is a
     # named failure, never a silent skew)
-    [ "$(jq -r '.sha256' "$shard")" = "$(cut -d' ' -f1 "$stem.sha256")" ] \
+    [ "$(jq -r '.sha256' "$shard" | cr)" = "$(cut -d' ' -f1 "$stem.sha256" | cr)" ] \
       || { echo "::error::$shard: exe digest disagrees with the sidecar"; exit 1; }
-    [ "$(jq -r '.image.sha256' "$shard")" = "$(cut -d' ' -f1 "$stem.tfs.sha256")" ] \
+    [ "$(jq -r '.image.sha256' "$shard" | cr)" = "$(cut -d' ' -f1 "$stem.tfs.sha256" | cr)" ] \
       || { echo "::error::$shard: image digest disagrees with the sidecar"; exit 1; }
-    [ "$(jq -r '.filename' "$shard")" = "$stem" ] \
+    [ "$(jq -r '.filename' "$shard" | cr)" = "$stem" ] \
       || { echo "::error::$shard: filename field disagrees with the shard name"; exit 1; }
     # declared ↔ staged (spec 09 §4's refusal, caught at stage time):
     # a signature the shard DECLARES must have landed in the mirror.
-    for declared in $(jq -r '.signature.asc // empty, .image.signature.asc // empty' "$shard"); do
+    for declared in $(jq -r '.signature.asc // empty, .image.signature.asc // empty' "$shard" | cr); do
       [ -f "$declared" ] \
         || { echo "::error::$shard declares signature $declared but the mirror does not carry it"; exit 1; }
     done
@@ -122,7 +125,7 @@ done < "$work/shards"
 manifest_inputs=()
 while IFS= read -r s; do manifest_inputs+=("$dest/$s"); done < "$work/shards"
 jq -s 'sort_by(.filename)' "${manifest_inputs[@]}" > "$work/manifest.json"
-[ "$(jq length "$work/manifest.json")" -gt 0 ] || fail "derived manifest is empty for pin $pin on $plat"
+[ "$(jq length "$work/manifest.json" | cr)" -gt 0 ] || fail "derived manifest is empty for pin $pin on $plat"
 mv "$work/manifest.json" "$dest/manifest.json"
 mv "$work/SHA256SUMS.txt" "$dest/SHA256SUMS.txt"
-echo "staged $(jq length "$dest/manifest.json") package(s) for pin $pin on $plat from $repo $tag (shard model)"
+echo "staged $(jq length "$dest/manifest.json" | cr) package(s) for pin $pin on $plat from $repo $tag (shard model)"
