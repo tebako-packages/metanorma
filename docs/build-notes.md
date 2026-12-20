@@ -1290,10 +1290,10 @@ out). A closure gem absent from the runtime passes, and one matching
 the runtime's version passes. A match at a different version fails the
 leg with every offending gem in one message and the remedy named per
 gem: **pin the closure gem to the runtime's version** in
-`tools/closure.Gemfile` and re-lock — the #241 shape (e.g. rake 13.3.1
-on the 4.0 line, 13.1.0 on the 3.3 line).
+`tools/closure.Gemfile` and re-lock — the #241 shape (rake 13.3.1 is
+the allowlist-pinned exception on the 3.3 line; see below).
 
-**The allowlist.** Nine higher-version shadows are intentional in the
+**The allowlist.** Ten higher-version shadows are intentional in the
 current graph — the closure must carry a newer copy because a closure
 edge's requirement exceeds (or the resolver floats past) the runtime's
 copy — and are exempted only by the documented
@@ -1311,19 +1311,29 @@ each with its constraint evidence:
 | rexml | omnizip `~> 3.4.5` exceeds the runtime 3.4.4 |
 | strscan | rouge 5 `~> 3.1` / liquid `>= 3.1.1` exceed the 3.3-line 3.0.9 (4.0-line 3.1.6) |
 | uri | net-http `>= 0.11.1`; the resolver floats to 1.1.2 above 4.0-line 1.1.1 / 3.3-line 0.13.3 |
+| rake | google-protobuf 4.36.2 requires `rake ~> 13.3`; the 3.3-line runtime bundles 13.1.0 (pinned closure version: exactly 13.3.1) |
 
-The allowlist is fail-closed in three ways: an unlisted duplicate always
+The allowlist is fail-closed in four ways: an unlisted duplicate always
 fails; an allowlisted entry exempts only a **higher** closure version (a
-closure gem below the runtime copy still fails); and the OK line names
-every allowlisted shadow it exercised (never a silent exemption).
-`rake` is deliberately absent from the allowlist — the stale
-`rake-13.4.2` rows in the committed 1.19.2 closures (both lines) were
-the gate's first catch. Those rows are pinned to the #241 shape in this
-change: `rake-13.3.1` (sha256 from `/info`) on the 4.0 closures,
-`rake-13.1.0` on the `-ruby3.3` closures — matching the runtime
-default+bundled sets measured from the published runtime images
-(ruby 4.0.9 / 3.3.13, the same sets as the 4.0.10 / 3.3.14 lines the
-recipe pins). A full re-resolution is a separate monitor/roll step; the
-3.3-line closure pin to rake 13.1.0 rests on #241's decision, while
-google-protobuf 4.36.2 still declares `rake ~> 13.3` (worth watching on
-the next roll).
+closure gem below the runtime copy still fails); the rake entry is
+further constrained to the single minimal satisfying closure version
+`13.3.1` (any other rake version fails, so a stale 13.4.2 is still
+caught); and the OK line names every allowlisted shadow it exercised
+(never a silent exemption).
+
+**The rake instance (two-line constraint).** `google-protobuf 4.36.2`
+runtime-depends on `rake ~> 13.3`, and no later release (4.37.0,
+4.38.0.rc.1) has relaxed it. On the 4.0 line the runtime bundles
+`rake 13.3.1`, so closure `rake-13.3.1` (sha256 from `/info`) matches
+the runtime exactly — no duplicate, and the #237 warning is gone. On
+the 3.3 line the runtime bundles `13.1.0`, which **cannot satisfy**
+google-protobuf: pinning the 3.3 closure to `13.1.0` (as #241's line
+conditional did) made every 3.3 press die at `gem "metanorma"` with
+`Could not find 'rake' (~> 13.3)` (run 50647483372). The closures
+therefore carry the minimal satisfying `13.3.1` on both lines, and
+`tools/closure.Gemfile` pins `gem "rake", "13.3.1"` unconditionally.
+The 3.3 line keeps one documented higher-version shadow (rake 13.3.1
+over 13.1.0), allowlisted with the constraint evidence above until
+google-protobuf drops the rake dependency or the 3.3 runtime line
+bundles a newer rake. A full re-resolution is a separate monitor/roll
+step.

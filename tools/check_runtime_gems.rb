@@ -14,8 +14,9 @@
 # `metanorma version`).
 #
 # The remedy is always the #241 shape — pin the closure gem to the
-# runtime's version (e.g. rake 13.1.0 on the 3.3 line, 13.3.1 on 4.0) in
-# tools/closure.Gemfile, then re-lock. The failure names it per gem.
+# runtime's version in tools/closure.Gemfile, then re-lock (e.g. rake
+# 13.3.1, shared by both lines — google-protobuf needs ~> 13.3). The
+# failure names it per gem.
 #
 # The runtime gem list comes from the live runtime when no second argument
 # is given (the tools/build invocation); tests and fixtures pass a
@@ -53,9 +54,10 @@ module RuntimeGemGuard
   # the resolver floats past) the runtime's version — the evidence is the
   # requiring edge from the rendered tools/closure.Gemfile lock, matching
   # tools/gen_closure's SKIP_DEFAULTS reasoning and docs/build-notes §9.
-  # Not an exemption for stale pins: rake stays out until fixed (the #241
-  # shape), and an allowlisted gem whose closure version drops BELOW the
-  # runtime version still fails.
+  # Not an exemption for stale pins: an entry may pin the one allowed closure
+  # version (rake 13.3.1 — google-protobuf's ~> 13.3 leaves no lower
+  # satisfying choice on the 3.3 line), and an allowlisted gem whose closure
+  # version drops BELOW the runtime version still fails.
   SHADOW_ALLOWLIST = {
     "base64" => "down ~> 0.3 / relaton ~> 0.3 / omnizip ~> 0.3.0 exceed the 3.3-line default 0.2.0 (closure 0.3.0)",
     "benchmark" => "ea ~> 0.5 exceeds the 3.3-line default 0.3.0 (closure 0.5.0)",
@@ -65,7 +67,11 @@ module RuntimeGemGuard
     "net-protocol" => "net-http 0.10.0 requires >= 0.3.0 while both runtime lines carry 0.2.2 (closure 0.4.0)",
     "rexml" => "json-ld ~> 3.2 / omnizip ~> 3.4.5 require above the runtime defaults 3.4.4 (closure 3.4.6)",
     "strscan" => "rouge 5 ~> 3.1 / liquid >= 3.1.1 exceed the 3.3-line default 3.0.9 (4.0 default 3.1.6; closure 3.1.8)",
-    "uri" => "net-http requires uri >= 0.11.1; the resolver floats above the runtime defaults 1.1.1 (4.0) / 0.13.3 (3.3) (closure 1.1.2)"
+    "uri" => "net-http requires uri >= 0.11.1; the resolver floats above the runtime defaults 1.1.1 (4.0) / 0.13.3 (3.3) (closure 1.1.2)",
+    "rake" => {
+      "reason" => "google-protobuf 4.36.2 requires rake ~> 13.3; the 3.3-line runtime bundles 13.1.0, so the closure carries the minimal satisfying 13.3.1 (the 4.0-line runtime bundles 13.3.1, where it matches)",
+      "closure_version" => "13.3.1"
+    }
   }.freeze
 
   def self.version(str)
@@ -164,15 +170,22 @@ module RuntimeGemGuard
 
       cv = version(closure_ver)
       rv = version(runtime_ver)
-      reason = allowlist[name]
-      if reason && cv > rv
+      entry = allowlist[name]
+      reason = entry.is_a?(Hash) ? entry["reason"] : entry
+      pinned = entry.is_a?(Hash) ? entry["closure_version"] : nil
+      if reason && cv > rv && (pinned.nil? || closure_ver == pinned)
         allowed << AllowedShadow.new(name: name, closure_version: closure_ver,
                                      runtime_version: runtime_ver, reason: reason)
       else
-        detail = "#{name}: closure #{closure_ver} vs runtime #{runtime_ver} — " \
-                 "pin #{name} to #{runtime_ver} in tools/closure.Gemfile " \
-                 "(the #241 shape)"
-        detail += " (the allowlist entry for #{name} permits higher-version shadows only)" if reason
+        remedy = if pinned
+                   "pin #{name} to #{pinned} in tools/closure.Gemfile " \
+                   "(the allowlist-pinned version: #{reason})"
+                 else
+                   "pin #{name} to #{runtime_ver} in tools/closure.Gemfile " \
+                   "(the #241 shape)"
+                 end
+        detail = "#{name}: closure #{closure_ver} vs runtime #{runtime_ver} — #{remedy}"
+        detail += " (the allowlist entry for #{name} permits higher-version shadows only)" if reason && pinned.nil?
         offending << detail
       end
     end
@@ -181,8 +194,7 @@ module RuntimeGemGuard
     raise Error,
           "closure shadows runtime default/bundled gem(s) at a different " \
           "version (tebako-packages/metanorma#245): #{offending.join('; ')}. " \
-          "Pin the closure gem to the runtime's version in tools/closure.Gemfile " \
-          "and re-lock — the #241 shape (e.g. the 3.3-line rake pin 13.1.0)."
+          "Pin the closure gem in tools/closure.Gemfile and re-lock — the #241 shape."
   end
 end
 
