@@ -368,6 +368,7 @@ jobs:
           head -c 5 "$pdf" | grep -q '%PDF-' && echo "PDF magic OK: $pdf"
 
       - name: Tight-jail variant (input dir rw, everything else denied)
+        timeout-minutes: 6
         # The jail grammar (spec 08 §1): "deny; <host>:<mount>:rw" — the
         # working directory bound rw, every other host path denied. Boot
         # under the jail + a version print proves enforcement installs and
@@ -389,7 +390,20 @@ jobs:
             jail_dir="$(pwd)"
             jail_mount="$(pwd)"
           fi
-          TEBAKO_JAIL="deny;$jail_dir:$jail_mount:rw" TEBAKO_METANORMA_VERSION="$PKG_VERSION" metanorma version
+          # Unjailed sanity first: the jailed run's failure must not be
+          # confused with a broken install.
+          TEBAKO_METANORMA_VERSION="$PKG_VERSION" metanorma version
+          echo "jail grant: $jail_dir -> $jail_mount"
+          if [ "${{ matrix.plat }}" = "windows-ucrt64" ]; then
+            # Bounded: a jailed dispatch that hangs must fail the leg with
+            # its log, never sit until the 6 h job timeout.
+            TEBAKO_DEBUG=debug timeout 120 env \
+              TEBAKO_JAIL="deny;$jail_dir:$jail_mount:rw" \
+              TEBAKO_METANORMA_VERSION="$PKG_VERSION" metanorma version \
+              || { echo "::error::jailed metanorma version failed (rc=$?)"; exit 1; }
+          else
+            TEBAKO_JAIL="deny;$jail_dir:$jail_mount:rw" TEBAKO_METANORMA_VERSION="$PKG_VERSION" metanorma version
+          fi
           echo "jail boot OK (deny + cwd:rw)"
 
   dogfood-slim:
