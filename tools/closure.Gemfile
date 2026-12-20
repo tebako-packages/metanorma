@@ -35,9 +35,13 @@ gem "rouge", "~> 5.0"
 # command whose only graph effect was pinning git to the 3.x line.
 gem "fontist", "~> 3.0.47"
 
-# rake: pinned to the ruby line's own bundled version (4.0 bundles
-# 13.3.1, 3.3 bundles 13.1.0) so the payload never shows a second
-# version of a gem the runtime already carries — Gem::Specification.reset
-# warns per duplicated gem, and rake was the one users saw on every
-# `metanorma version` (tebako-packages/metanorma#237).
-gem "rake", RUBY_VERSION.start_with?("4.") ? "13.3.1" : "13.1.0"
+# rake: google-protobuf 4.36.2 runtime-depends on rake ~> 13.3, so the
+# closure must carry >= 13.3 — the ruby 3.3 line's bundled copy (13.1.0)
+# cannot satisfy it (Gem::MissingSpecVersionError at activation, metanorma
+# press run 50647483372). Pin the minimal satisfying 13.3.1 for BOTH
+# lines: the 4.0 line's bundled copy is also 13.3.1 (exact match, no
+# duplicate — the #237 warning class); the 3.3 line keeps one documented
+# higher-version shadow, allowlisted with constraint evidence in
+# tools/check_runtime_gems.rb (#245) until google-protobuf drops the rake
+# dependency or the 3.3 runtime line bundles a newer rake.
+gem "rake", "13.3.1"

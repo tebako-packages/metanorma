@@ -20,14 +20,13 @@ RSpec.describe RuntimeGemGuard do
 
   describe ".check_rows" do
     it "fails a duplicate at a different version with the named #241 remedy" do
-      expect { described_class.check_rows(["rake-13.4.2", "fontist-3.0.48"], runtime_gems) }
+      expect { described_class.check_rows(["json-3.0.1", "fontist-3.0.48"], runtime_gems) }
         .to raise_error(RuntimeGemGuard::Error) do |e|
           expect(e.message).to include(
-            "rake: closure 13.4.2 vs runtime 13.3.1 — " \
-            "pin rake to 13.3.1 in tools/closure.Gemfile (the #241 shape)"
+            "json: closure 3.0.1 vs runtime 2.7.2 — " \
+            "pin json to 2.7.2 in tools/closure.Gemfile (the #241 shape)"
           )
           expect(e.message).to include("tebako-packages/metanorma#245")
-          expect(e.message).to include("3.3-line rake pin 13.1.0")
         end
     end
 
@@ -62,8 +61,24 @@ RSpec.describe RuntimeGemGuard do
                         /strscan: closure 3\.0\.8 vs runtime 3\.0\.9.*permits higher-version shadows only/)
     end
 
-    it "keeps rake out of the allowlist (the #237/#241 case)" do
-      expect(described_class::SHADOW_ALLOWLIST).not_to have_key("rake")
+    it "allows the constrained rake 13.3.1 shadow on the 3.3-line runtime" do
+      runtime33 = described_class.runtime_gems_from_text("rake 13.1.0\njson 2.7.2\n")
+      allowed = described_class.check_rows(["rake-13.3.1"], runtime33)
+      expect(allowed.map(&:name)).to eq(["rake"])
+      expect(allowed.first.closure_version).to eq("13.3.1")
+      expect(allowed.first.runtime_version).to eq("13.1.0")
+      expect(allowed.first.reason).to include("google-protobuf")
+    end
+
+    it "keeps the rake allowlist constrained to closure 13.3.1" do
+      entry = described_class::SHADOW_ALLOWLIST["rake"]
+      expect(entry["closure_version"]).to eq("13.3.1")
+      expect(entry["reason"]).to include("google-protobuf 4.36.2 requires rake ~> 13.3")
+      runtime33 = described_class.runtime_gems_from_text("rake 13.1.0\n")
+      expect { described_class.check_rows(["rake-13.4.2"], runtime33) }
+        .to raise_error(RuntimeGemGuard::Error, /pin rake to 13\.3\.1 in tools\/closure\.Gemfile/)
+      expect { described_class.check_rows(["rake-13.0.0"], runtime33) }
+        .to raise_error(RuntimeGemGuard::Error, /rake: closure 13\.0\.0 vs runtime 13\.1\.0.*pin rake to 13\.3\.1/)
     end
 
     it "does not mistake rake-compiler-dock for rake" do
@@ -146,7 +161,7 @@ RSpec.describe RuntimeGemGuard do
       _out, err, status = run_fixture(["rake-13.4.2"], runtime_text)
       expect(status.exitstatus).to eq(1)
       expect(err).to match(/NAMED FAILURE: closure shadows runtime default\/bundled gem\(s\)/)
-      expect(err).to match(/pin rake to 13\.3\.1 in tools\/closure\.Gemfile \(the #241 shape\)/)
+      expect(err).to match(/pin rake to 13\.3\.1 in tools\/closure\.Gemfile/)
     end
 
     it "exits 0 when the closure matches or is absent from the runtime" do
@@ -162,6 +177,13 @@ RSpec.describe RuntimeGemGuard do
       expect(status.exitstatus).to eq(0)
       expect(err).to be_empty
       expect(out).to match(/allowlisted higher-version shadows: strscan \(3\.1\.8 > 3\.0\.9\)/)
+    end
+
+    it "exits 0 on the 3.3 line's constrained rake 13.3.1 shadow" do
+      out, err, status = run_fixture(["rake-13.3.1"], "rake 13.1.0\njson 2.7.2\n")
+      expect(status.exitstatus).to eq(0)
+      expect(err).to be_empty
+      expect(out).to match(/allowlisted higher-version shadows: rake \(13\.3\.1 > 13\.1\.0\)/)
     end
   end
 
