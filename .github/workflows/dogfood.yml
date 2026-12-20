@@ -160,7 +160,8 @@ jobs:
             # launcher — emit the Windows spelling, never a /c/... POSIX one.
             cygpath -w "$bindir" >> "$GITHUB_PATH"
           fi
-          tebako --version
+          # GITHUB_PATH applies to later steps, not this one.
+          "$bindir/tebako$ext" --version
 
       - name: Stage the spawned-runtime mirror (java + python legs)
         env:
