@@ -135,7 +135,7 @@ jobs:
           bindir="$runner_temp/tebako-bin"
           mkdir -p "$bindir"
           cd "$bindir"
-          curl -sSfLO "$base/SHA256SUMS"
+          : > SHA256SUMS
           # One verifier for the step, chosen up front: a `sha256sum ||
           # shasum` fallback re-reads an stdin the first tool consumed.
           if command -v sha256sum >/dev/null 2>&1; then
@@ -149,10 +149,8 @@ jobs:
           if [ "${{ matrix.plat }}" = "windows-ucrt64" ]; then ext=".exe"; else ext=""; fi
           for tool in tebako tebako-shim; do
             asset="$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}$ext"
+            curl -sSfL "$base/$asset.sha256" >> SHA256SUMS
             curl -sSfLO "$base/$asset"
-            # Exactly the asset's own line: SHA256SUMS also lists each
-            # tool's .cdx.json SBOM sidecar, which this step never
-            # downloads — an unanchored grep pulled it in and failed.
             line="$(awk -v f="$asset" '$2 == f' SHA256SUMS)"
             [ -n "$line" ] || { echo "no SHA256SUMS line for $asset"; exit 1; }
             printf '%s\n' "$line" | sums
@@ -478,7 +476,7 @@ jobs:
           set -euo pipefail
           base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
           mkdir -p "$RUNNER_TEMP/tebako-bin" && cd "$RUNNER_TEMP/tebako-bin"
-          curl -sSfLO "$base/SHA256SUMS"
+          : > SHA256SUMS
           # One verifier for the step, chosen up front: a `sha256sum ||
           # shasum` fallback re-reads an stdin the first tool consumed.
           if command -v sha256sum >/dev/null 2>&1; then
@@ -488,10 +486,8 @@ jobs:
           fi
           for tool in tebako tebako-shim; do
             asset="$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}"
+            curl -sSfL "$base/$asset.sha256" >> SHA256SUMS
             curl -sSfLO "$base/$asset"
-            # Exactly the asset's own line: SHA256SUMS also lists each
-            # tool's .cdx.json SBOM sidecar, which this step never
-            # downloads — an unanchored grep pulled it in and failed.
             line="$(awk -v f="$asset" '$2 == f' SHA256SUMS)"
             [ -n "$line" ] || { echo "no SHA256SUMS line for $asset"; exit 1; }
             printf '%s\n' "$line" | sums
@@ -609,7 +605,7 @@ jobs:
           set -euo pipefail
           base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
           mkdir -p "$RUNNER_TEMP/tebako-bin" && cd "$RUNNER_TEMP/tebako-bin"
-          curl -sSfLO "$base/SHA256SUMS"
+          : > SHA256SUMS
           # One verifier for the step, chosen up front: a `sha256sum ||
           # shasum` fallback re-reads an stdin the first tool consumed.
           if command -v sha256sum >/dev/null 2>&1; then
@@ -619,10 +615,8 @@ jobs:
           fi
           for tool in tebako tebako-shim; do
             asset="$tool-${TEBAKO_RELEASE#v}-${{ matrix.plat }}"
+            curl -sSfL "$base/$asset.sha256" >> SHA256SUMS
             curl -sSfLO "$base/$asset"
-            # Exactly the asset's own line: SHA256SUMS also lists each
-            # tool's .cdx.json SBOM sidecar, which this step never
-            # downloads — an unanchored grep pulled it in and failed.
             line="$(awk -v f="$asset" '$2 == f' SHA256SUMS)"
             [ -n "$line" ] || { echo "no SHA256SUMS line for $asset"; exit 1; }
             printf '%s\n' "$line" | sums
