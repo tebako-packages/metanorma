@@ -12,7 +12,10 @@
 # ROLL RULES (the mirror contract):
 #   * the stable chain is always complete first: the candidate is the
 #     OLDEST unpacked stable (never the newest — skipping a stable would
-#     leave a hole in the payload's own release line);
+#     leave a hole in the payload's own release line) — except a stable
+#     named in UNSHIPPABLE_STABLE (its upstream closure resolves the
+#     mutually exclusive lutaml 0.12 + lutaml-model pair, #236): that
+#     hole is upstream's and the skip is reported in the verdict;
 #   * a prerelease (RubyGems' prerelease flag) rolls only when no unpacked
 #     stable remains — the newest unpacked pre. Its rows publish like any
 #     other; the registry default: and the release object's prerelease
@@ -37,6 +40,21 @@ module ReleaseMonitor
   class Error < StandardError; end
 
   RUBYGEMS_VERSIONS = URI("https://rubygems.org/api/v1/versions/metanorma-cli.json").freeze
+
+  # Stable versions deliberately NEVER packed: their upstream closure
+  # still resolves lutaml-model 0.8.x beside lutaml >= 0.12, which the
+  # lutaml subsumption rule refuses as unshippable (tools/gen_closure and
+  # tools/check_closure.rb; tebako-packages/metanorma#236 — the 1.19.3
+  # press legs died on the shared lutaml-model executable). Verified
+  # against RubyGems' resolution on 2026-12-31: 1.19.3, 1.19.4 and 1.19.5
+  # carry the mixed pair; 1.19.6 is the first clean stable (no
+  # lutaml-model, no ladl). The skip is named, never silent: every
+  # skipped version and its reason is reported in the verdict.
+  UNSHIPPABLE_STABLE = {
+    "1.19.3" => "closure resolves lutaml >= 0.12 beside lutaml-model 0.8.x (#236)",
+    "1.19.4" => "closure resolves lutaml >= 0.12 beside lutaml-model 0.8.x (#236)",
+    "1.19.5" => "closure resolves lutaml >= 0.12 beside lutaml-model 0.8.x (#236)"
+  }.freeze
 
   def self.upstream_versions
     res = Net::HTTP.start(RUBYGEMS_VERSIONS.host, RUBYGEMS_VERSIONS.port, use_ssl: true) do |http|
@@ -85,11 +103,15 @@ module ReleaseMonitor
                               .reject { |v| packed.include?(v[:version]) }
                               .select { |v| Gem::Version.new(v[:version]) > floor }
                               .sort_by { |v| Gem::Version.new(v[:version]) }
+    skipped = unpacked_stable.select { |v| UNSHIPPABLE_STABLE.key?(v[:version]) }
+                             .map { |v| { version: v[:version], reason: UNSHIPPABLE_STABLE[v[:version]] } }
+    unpacked_stable = unpacked_stable.reject { |v| UNSHIPPABLE_STABLE.key?(v[:version]) }
     unless unpacked_stable.empty?
       candidate = unpacked_stable.first
       return {
         action: "bump", track: "stable", candidate: candidate[:version],
-        current: current, behind: unpacked_stable.length - 1
+        current: current, behind: unpacked_stable.length - 1,
+        skipped_unshippable: skipped
       }
     end
 
